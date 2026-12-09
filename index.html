@@ -1,0 +1,1330 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudyMate</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<meta name="theme-color" content="#6c5ce7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+
+  <style>
+#editor-rich-body ol, #editor-rich-body ul { padding-left: 22px; margin: 6px 0; }
+#editor-rich-body:empty:before { content: attr(data-placeholder); color: #999; pointer-events: none; }
+    * { box-sizing: border-box; font-family: sans-serif; margin: 0; padding: 0; }
+body { background: white; padding: 0; margin: 0; }
+    .app { width: 100%; min-height: 100vh; background: white; padding: 22px 30px 90px; }
+           .profil { background: linear-gradient(135deg, #6c5ce7, #8e44ad); color: white; padding: 18px; border-radius: 16px; margin-bottom: 18px; }
+    .profil-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .j-badge { background: rgba(255,255,255,0.2); padding: 6px 14px; border-radius: 12px; font-weight: bold; }
+    .bar { background: rgba(255,255,255,0.3); height: 8px; border-radius: 8px; overflow: hidden; margin-bottom: 5px; }
+    .fill { background: #ffeaa7; height: 100%; width: 0%; transition: 0.3s; }
+    .head { display: flex; justify-content: space-between; align-items: center; margin: 15px 0 10px; }
+    .btn { background: #6c5ce7; color: white; border: none; padding: 8px 14px; border-radius: 10px; cursor: pointer; font-weight: bold; }
+    .ev-card { background: #fff8e1; border-left: 5px solid #ff9800; padding: 10px 14px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .filters { display: flex; gap: 8px; margin-bottom: 12px; }
+    .chip { border: 1px solid #ddd; background: #f8f9fa; padding: 5px 14px; border-radius: 20px; cursor: pointer; }
+    .chip.active { background: #6c5ce7; color: white; border-color: #6c5ce7; }
+    .tache { background: #f8f9fa; padding: 12px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-left: 5px solid #e74c3c; }
+    .tache.done { opacity: 0.5; text-decoration: line-through; }
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 50; }
+    .sub-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); justify-content: center; align-items: center; z-index: 100; }
+    .box { background: white; width: 90%; max-width: 400px; padding: 20px; border-radius: 18px; max-height: 90vh; overflow-y: auto; }
+    .inp { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 10px; margin: 6px 0 12px; }
+    .colors { display: flex; gap: 8px; margin: 6px 0 12px; }
+    .dot { width: 30px; height: 30px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; color: white; font-size: 12px; border: 3px solid transparent; }
+    .dot.sel { border-color: #222; }
+    .pills { display: flex; gap: 6px; margin: 6px 0 12px; }
+    .pill { flex: 1; padding: 8px; border: 1px solid #ddd; border-radius: 10px; text-align: center; cursor: pointer; font-size: 12px; font-weight: bold; }
+    .pill.sel { background: #6c5ce7; color: white; }
+    .row { display: flex; justify-content: space-between; background: #f8f9fa; padding: 10px; border-radius: 10px; margin-bottom: 8px; cursor: pointer; font-size: 13px; }
+    .opt { border: 1px solid #ddd; padding: 10px; border-radius: 10px; margin-bottom: 8px; cursor: pointer; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; margin: 10px 0; }
+    .cal-day { padding: 6px; background: #f8f9fa; border-radius: 6px; cursor: pointer; font-size: 12px; }
+    .cal-day.sel { background: #6c5ce7; color: white; }
+.day-dot { width: 38px; height: 38px; border-radius: 50%; background: #f1f2f6; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 12px; cursor: pointer; color: #636e72; }
+    .day-dot.active { background: #4834d4; color: white; transform: scale(1.1); box-shadow: 0 4px 10px rgba(72,52,212,0.3); }
+/* ---------- DARK MODE PRO (STYLE INSTAGRAM) ---------- */
+    body.dark-mode, body.dark-mode .app { background: #000000 !important; color: #f5f5f5 !important; }
+    body.dark-mode h2, body.dark-mode h3, body.dark-mode b, body.dark-mode label { color: #f5f5f5 !important; }
+    body.dark-mode p, body.dark-mode small { color: #a8a8a8 !important; }
+    body.dark-mode .tache, body.dark-mode .row, body.dark-mode .opt, body.dark-mode .cal-day,
+    body.dark-mode #page-focus > div, body.dark-mode #page-stats > div:not(:first-of-type),
+    body.dark-mode #page-profil > div:nth-child(n+3) {
+      background: #161618 !important; color: #f5f5f5 !important; border-color: #262626 !important;
+    }
+    body.dark-mode .ev-card { background: #1e1a14 !important; color: #f5f5f5 !important; }
+    body.dark-mode .chip { background: #1c1c1e !important; color: #d1d1d6 !important; border-color: #2c2c2e !important; }
+    body.dark-mode .chip.active { background: #6c5ce7 !important; color: #ffffff !important; border-color: #6c5ce7 !important; }
+    body.dark-mode .day-dot { background: #1c1c1e !important; color: #a8a8a8 !important; }
+    body.dark-mode .day-dot.active { background: #6c5ce7 !important; color: #ffffff !important; }
+    body.dark-mode .box { background: #1c1c1e !important; color: #f5f5f5 !important; border: 1px solid #2c2c2e; }
+    body.dark-mode .inp { background: #262629 !important; color: #ffffff !important; border-color: #3a3a3c !important; }
+    body.dark-mode .pill { background: #262629 !important; color: #f5f5f5 !important; border-color: #3a3a3c !important; }
+    body.dark-mode .pill.sel { background: #6c5ce7 !important; color: #ffffff !important; }
+    body.dark-mode #stats-chart, body.dark-mode #stats-chart + div { background: #121214 !important; border-color: #262626 !important; }
+    body.dark-mode #btn-prof-settings { background: #262629 !important; color: #f5f5f5 !important; }
+    body.dark-mode div[style*="bottom:0"] { background: #0d0d0d !important; border-top-color: #262626 !important; }
+body.dark-mode .cal-day { background: #262629 !important; color: #f5f5f5 !important; }
+    body.dark-mode .cal-day.sel { background: #6c5ce7 !important; color: #ffffff !important; }
+    body.dark-mode #page-stats > div, body.dark-mode #prof-form-box,
+    
+    body.dark-mode #prof-view-box > div {
+      background: #161618 !important; border-color: #262626 !important; color: #f5f5f5 !important;
+    }
+    body.dark-mode #medals-grid > div {
+      background: #222225 !important; border-color: #3a3a3c !important;
+    }
+    body.dark-mode #medals-grid small {
+      color: #f5f5f5 !important;
+    }
+    body.dark-mode #prof-earned-medals {
+      background: transparent !important; border: none !important;
+    }
+    body.dark-mode #prof-earned-medals > div {
+      background: rgba(255, 255, 255, 0.22) !important; border-color: rgba(255, 255, 255, 0.45) !important;
+    }
+    body.dark-mode #prof-earned-medals small {
+      color: #ffffff !important;
+    }
+ body.dark-mode textarea, body.dark-mode select { background: #262629 !important; color: #fff !important; border-color: #3a3a3c !important; }
+body.dark-mode #mood-full-modal > div { background: #1c1c1e !important; color: #f5f5f5 !important; border: 1px solid #2c2c2e; }
+    /* Dark Mode lel Moyenne & Calendrier */
+    body.dark-mode #moy-section-picker,
+    body.dark-mode #moy-subjects-list > div,
+    body.dark-mode #bib-cal-day-details > div {
+      background: #161618 !important;
+      border-color: #2c2c2e !important;
+      color: #f5f5f5 !important;
+    }
+    body.dark-mode #moy-subjects-list b,
+    body.dark-mode #moy-section-picker h3,
+    body.dark-mode #bib-cal-day-details b {
+      color: #ffffff !important;
+    }
+    body.dark-mode #moy-subjects-list input {
+      background: #262629 !important;
+      color: #ffffff !important;
+      border-color: #3a3a3c !important;
+    }
+    body.dark-mode #btn-change-sec {
+      background: #262629 !important;
+      color: #a29bfe !important;
+    }
+    /* Dark Mode lel Astuces & Formules */
+    body.dark-mode .astuce-card {
+      background: #161618 !important;
+      border-color: #2c2c2e !important;
+      color: #f5f5f5 !important;
+    }
+    body.dark-mode .astuce-card b { color: #ffffff !important; }
+    body.dark-mode .astuce-card pre { background: #222225 !important; color: #dfe6e9 !important; }
+    body.dark-mode #ast-section-picker,
+    body.dark-mode #add-astuce-box {
+      background: #161618 !important; border-color: #2c2c2e !important; color: #f5f5f5 !important;
+    }
+    body.dark-mode #btn-ast-sec { background: #262629 !important; color: #a29bfe !important; }
+    /* ---------- FLASHCARDS 3D FLIP ---------- */
+    .fc-card { perspective: 1000px; height: 155px; cursor: pointer; }
+    .fc-inner { position: relative; width: 100%; height: 100%; text-align: center; transition: transform 0.55s; transform-style: preserve-3d; }
+    .fc-card.flipped .fc-inner { transform: rotateY(180deg); }
+    .fc-front, .fc-back {
+      position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
+      border-radius: 18px; padding: 14px; display: flex; flex-direction: column;
+      justify-content: center; align-items: center; box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    .fc-front { background: linear-gradient(135deg, #6c5ce7, #a29bfe); color: white; }
+    .fc-back { background: #fffdf0; color: #2d3436; border: 2px solid #ffeaa7; transform: rotateY(180deg); }
+    body.dark-mode .fc-back { background: #1e1e22 !important; color: #f5f5f5 !important; border-color: #6c5ce7 !important; }
+    body.dark-mode #fc-modal > div { background: #1c1c1e !important; color: #f5f5f5 !important; border: 1px solid #2c2c2e; }
+
+    /* ---------- CAPSULE TEMPORELLE ---------- */
+    body.dark-mode .cap-card,
+    body.dark-mode #cap-form-box,
+    body.dark-mode #cap-read-modal > div {
+      background: #161618 !important; border-color: #2c2c2e !important; color: #f5f5f5 !important;
+    }
+    body.dark-mode .cap-card b { color: #ffffff !important; }
+    /* ---------- ROULETTE ANTI-FLEMME ---------- */
+#roulette-wheel {
+  width: 225px; height: 225px; border-radius: 50%;
+  border: 6px solid #ffffff;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+  transition: transform 3.5s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+  position: relative; margin: 0 auto;
+}
+body.dark-mode #roulette-modal > div {
+  background: #1c1c1e !important; color: #f5f5f5 !important; border: 1px solid #2c2c2e;
+}
+body.dark-mode #roulette-wheel { border-color: #2c2c2e !important; }
+body.dark-mode .tache, body.dark-mode .ev-card {
+  border-left-width: 6px !important;
+  border-left-style: solid !important;
+}
+body.dark-mode .dot.sel {
+  border: 3px solid #ffffff !important;
+  transform: scale(1.15);
+}
+body.dark-mode #page-defis > div {
+  background: #1e272e !important;
+  border-color: #2f3640 !important;
+}
+body.dark-mode #habits-list > div,
+body.dark-mode #defis-list > div,
+body.dark-mode #add-habit-box {
+  background: #2f3640 !important;
+  border-color: #3d3d3d !important;
+  color: #f5f6fa !important;
+}
+body.dark-mode #habits-list b,
+body.dark-mode #defis-list b {
+  color: #f5f6fa !important;
+}
+body.dark-mode #defis-list small {
+  color: #b2bec3 !important;
+}
+  body.dark-mode #biblio-inspo-card { background: #1e272e !important; border-color: #2f3640 !important; }
+body.dark-mode #inspo-text-body { color: #f5f6fa !important; }
+ body.dark-mode #inspo-full-list > div { background: #1e272e !important; border-color: #2f3640 !important; color: #f5f6fa !important; }
+  .app {
+  display: block !important;
+  overflow-y: auto !important;
+}
+#page-defis {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+  min-height: 100vh !important;
+}
+ body.dark-mode #biblio-budget-view > div:nth-child(3),
+body.dark-mode #budget-expenses-list > div {
+  background: #161618 !important; border-color: #2c2c2e !important; color: #f5f5f5 !important;
+}
+body.dark-mode #budget-expenses-list b { color: #ffffff !important; }
+body.dark-mode #prof-bilan-card { background: #161618 !important; border-color: #2c2c2e !important; }
+body.dark-mode #prof-bilan-card > div:nth-child(2) > div { background: #222225 !important; border-color: #3a3a3c !important; }
+body.dark-mode #bilan-advice-txt { background: rgba(108,92,231,0.2) !important; color: #f5f5f5 !important; }
+ body.dark-mode #water-chart-card,
+body.dark-mode #water-stat-avg-box,
+body.dark-mode #water-stat-days-box {
+  background: #161618 !important; border-color: #2c2c2e !important;
+}
+   /* ---------- NAVIGATION MODERNE (ICÔNES SVG + CAPSULE ACTIVE) ---------- */
+.bottom-nav-modern {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid rgba(0, 0, 0, 0.07);
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 10px 8px;
+  z-index: 300;
+}
+body.dark-mode .bottom-nav-modern {
+  background: rgba(18, 18, 20, 0.96) !important;
+  border-top-color: #262626 !important;
+}
+.nav-pill-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 20px;
+  color: #636e72;
+  cursor: pointer;
+  transition: all 0.28s cubic-bezier(0.25, 0.8, 0.25, 1);
+  background: transparent;
+}
+.nav-pill-btn svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+  transition: transform 0.25s ease;
+}
+.nav-pill-btn .nav-lbl {
+  display: none;
+  font-size: 12px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+.nav-pill-btn.active {
+  background: rgba(108, 92, 231, 0.14);
+  color: #6c5ce7;
+  padding: 8px 14px;
+}
+.nav-pill-btn.active svg {
+  stroke-width: 2.4;
+  transform: scale(1.06);
+}
+.nav-pill-btn.active .nav-lbl {
+  display: inline-block;
+}
+body.dark-mode .nav-pill-btn {
+  color: #a8a8a8;
+}
+body.dark-mode .nav-pill-btn.active {
+  background: rgba(108, 92, 231, 0.28) !important;
+  color: #a29bfe !important;
+}
+ <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#6c5ce7">  
+/* ---------- PAGE PARAMÈTRES (SLIDE FROM RIGHT) ---------- */
+    #settings-drawer { position: fixed; top: 0; right: -100%; width: 100%; height: 100%; background: white; z-index: 400; transition: right 0.35s ease; padding: 22px 24px; overflow-y: auto; }
+    #settings-drawer.open { right: 0; }
+    body.dark-mode #settings-drawer { background: #000000 !important; color: #f5f5f5 !important; }
+
+  </style>
+</head>
+<body>
+  <div class="app">
+
+    <div class="profil">
+      <div class="profil-top">
+        <div><h3>أهلاً، طالب 👋</h3><small id="lvl-txt">Niveau 1 • مبتدئ</small></div>
+        <div class="j-badge" id="j-day">J321</div>
+      </div>
+      <div class="bar"><div class="fill" id="xp-fill"></div></div>
+      <small id="xp-txt">0 / 100 XP</small>
+    </div>
+   <div id="page-accueil">
+    <div class="head">
+      <h3>📅 Date importante</h3>
+     <button type="button" class="btn" id="btn-open-ev" onclick="openEvModal(null)">+</button>
+          </div>
+    <div id="ev-list"></div>
+
+    <div class="head">
+      <h3>Ma journée</h3>
+      
+<button type="button" class="btn" id="btn-open-task" onclick="openTaskModal()">+ Ajouter une tâche</button>
+    </div>
+   <div id="week-days" style="display:flex; justify-content:space-between; margin: 10px 0 15px;"></div>
+    <div class="filters">
+      <button type="button" class="chip active" onclick="setFilter('Tous', this)">Tous</button>
+      <button type="button" class="chip" onclick="setFilter('Études', this)">Études</button>
+      <button type="button" class="chip" onclick="setFilter('Perso', this)">Perso</button>
+    </div>
+    <div id="task-list"></div>
+  </div>
+
+ <div id="page-focus" style="display:none; text-align:left; padding: 10px 0;">
+      <h2 style="font-size:24px; color:#2d3436; margin-bottom:4px;">Une nouvelle séance</h2>
+      <p style="color:#636e72; font-size:13px; margin-bottom:20px;">Planifiez votre session de révision sur mesure pour rester concentré et efficace.</p>
+
+      <!-- السؤال وخانة الكتابة -->
+      <label style="display:block; font-weight:bold; font-size:14px; color:#2d3436; margin-bottom:6px;">Sur quoi allez-vous travailler ?</label>
+      <input type="text" id="focus-topic" class="inp" placeholder="Ex: Chapitre 1 Gestion">
+
+      <!-- بطاقة الـ Rythme -->
+      <div style="background:#f8f9fa; padding:15px; border-radius:16px; margin: 15px 0; border:1px solid #eee;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <small style="color:#636e72; font-weight:bold;">RYTHME DE LA SÉANCE</small>
+            <div id="rythme-summary" style="font-size:15px; font-weight:bold; color:#2d3436; margin-top:4px;">45 min révision + 10 min pause (×2)</div>
+            <div id="rythme-total" style="font-size:12px; color:#6c5ce7; font-weight:bold; margin-top:2px;">Total : 1h 50</div>
+          </div>
+        </div>
+
+        <!-- زر Régler le rythme -->
+        <div onclick="toggleRythmePanel()" style="margin-top:12px; padding-top:10px; border-top:1px dashed #ddd; color:#6c5ce7; font-size:13px; font-weight:bold; cursor:pointer; display:flex; justify-content:space-between;">
+          <span>Régler le rythme</span>
+          <span id="rythme-arrow">⌄</span>
+        </div>
+
+        <!-- الأسطر المخفية للتحكم في الوقت -->
+        <div id="rythme-sliders" style="display:none; margin-top:14px;">
+          <div style="margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;">
+              <span>🧠 Concentration</span>
+              <b id="lbl-conc">45 min</b>
+            </div>
+            <input type="range" id="range-conc" min="15" max="120" step="5" value="45" style="width:100%;" oninput="updateRythme()">
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;">
+              <span>☕ Pause</span>
+              <b id="lbl-pause">10 min</b>
+            </div>
+            <input type="range" id="range-pause" min="5" max="30" step="5" value="10" style="width:100%;" oninput="updateRythme()">
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;">
+              <span>🔁 Répétitions</span>
+              <b id="lbl-rep">× 2</b>
+            </div>
+            <input type="range" id="range-rep" min="1" max="4" step="1" value="2" style="width:100%;" oninput="updateRythme()">
+          </div>
+        </div>
+      </div>
+
+      <!-- اختيار الخلفية (Fond) -->
+      <label style="display:block; font-weight:bold; font-size:14px; color:#2d3436; margin: 15px 0 8px;">Fond d'écran</label>
+      <div id="fond-grid" style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; margin-bottom:25px;"></div>
+<label style="display:block; font-weight:bold; font-size:14px; color:#2d3436; margin: 15px 0 8px;">Ambiance sonore 🎧</label>
+      <div id="sound-grid" style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; margin-bottom:25px;"></div>
+
+      <!-- زر البدء -->
+      <button type="button" class="btn" style="width:100%; padding:14px; font-size:16px; border-radius:14px;" onclick="startFocusSession()">🚀 Commencer la séance</button>
+    </div>
+
+   <!-- شاشة المنقالة أثناء الجلسة (Full Screen Focus) -->
+    <div id="focus-active-screen" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background-size:cover; background-position:center; z-index:300; flex-direction:column; justify-content:space-between; align-items:center; padding:40px 20px; color:white; text-align:center;">
+      <div style="background:rgba(0,0,0,0.45); padding:10px 20px; border-radius:20px; backdrop-filter:blur(5px);">
+        <div id="active-phase" style="font-size:13px; text-transform:uppercase; letter-spacing:1px; color:#ffeaa7; font-weight:bold;">🧠 Concentration • Cycle 1/2</div>
+        <div id="active-topic-title" style="font-size:18px; font-weight:bold; margin-top:4px;">Chapitre 1 Gestion</div>
+      </div>
+
+      <!-- المنقالة -->
+      <div style="background:rgba(0,0,0,0.55); width:240px; height:240px; border-radius:50%; border:6px solid rgba(255,255,255,0.8); display:flex; flex-direction:column; justify-content:center; align-items:center; backdrop-filter:blur(6px); box-shadow:0 10px 30px rgba(0,0,0,0.4);">
+        <div id="clock-display" style="font-size:52px; font-weight:bold; letter-spacing:2px;">45:00</div>
+        <small id="clock-sub" style="opacity:0.85;">Restez concentré</small>
+      </div>
+
+      <!-- الأزرار الـ 3 اللوطانيين (Pause + Enregistrer + Quitter) -->
+      <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+        <button type="button" id="btn-pause-clock" onclick="toggleClockPause()" style="background:white; color:#2d3436; border:none; padding:12px 18px; border-radius:14px; font-weight:bold; font-size:14px; cursor:pointer;">⏸️ Pause</button>
+        <button type="button" onclick="savePartialFocusSession()" style="background:#2ecc71; color:white; border:none; padding:12px 18px; border-radius:14px; font-weight:bold; font-size:14px; cursor:pointer;">💾 Enregistrer</button>
+        <button type="button" onclick="stopFocusSession()" style="background:rgba(231,76,60,0.9); color:white; border:none; padding:12px 18px; border-radius:14px; font-weight:bold; font-size:14px; cursor:pointer;">⏹️ Quitter</button>
+      </div>
+    </div>
+    <!-- 3. الصفحة الثالثة: Stats (تبدأ من أول الشاشة فوق ديريكت) -->
+      <!-- 1. الواجهة الرئيسية للمكتبة (الدوائر) -->
+           <!-- الصفحة الجديدة: Bibliothèque -->
+    <div id="page-biblio" style="display:none; padding-top: 5px;">
+      <div id="biblio-home">
+        <h2 style="font-size:22px; color:#2d3436; margin-bottom:4px;">📚 Ma Bibliothèque</h2>
+        <p style="color:#636e72; font-size:12px; margin-bottom:20px;">Choisissez un espace pour organiser vos idées.</p>
+        <div style="display:flex; flex-wrap:nowrap; gap:16px; overflow-x:auto; padding-bottom:10px;">
+          <!-- الدائرة الأولى: Créer -->
+          <div onclick="openBiblioCreer()" style="display:flex; flex-direction:column; align-items:center; cursor:pointer; width:80px; flex-shrink:0;">
+            <div style="width:74px; height:74px; border-radius:50%; overflow:hidden; box-shadow:0 6px 16px rgba(0,184,148,0.35); border:3px solid #fff;">
+              <svg viewBox="0 0 100 100" width="74" height="74">
+                <defs>
+                  <linearGradient id="mintBg" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#81ecec"/>
+                    <stop offset="50%" stop-color="#55efc4"/>
+                    <stop offset="100%" stop-color="#00b894"/>
+                  </linearGradient>
+                </defs>
+                <rect width="100" height="100" fill="url(#mintBg)"/>
+                <polygon points="28,45 85,32 100,88 42,100" fill="#ffffff" opacity="0.95"/>
+                <circle cx="54" cy="54" r="6" fill="#55efc4"/>
+                <polyline points="51,54 53,56 57,52" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+                <rect x="65" y="51" width="22" height="3" rx="1.5" fill="#b2f2bb"/>
+                <circle cx="46" cy="68" r="6" fill="#55efc4"/>
+                <polyline points="43,68 45,70 49,66" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+                <rect x="57" y="65" width="24" height="3" rx="1.5" fill="#b2f2bb"/>
+                <polygon points="56,34 86,22 72,44 66,37" fill="#ffffff"/>
+                <polygon points="66,37 86,22 69,41" fill="#dfe6e9"/>
+                <g transform="rotate(-22 36 42)">
+                  <rect x="31" y="14" width="9" height="44" rx="4.5" fill="#1e272e"/>
+                  <rect x="34.5" y="20" width="2" height="16" rx="1" fill="#81ecec"/>
+                  <polygon points="31,56 40,56 35.5,67" fill="#ffeaa7"/>
+                  <polygon points="34,63 37,63 35.5,67" fill="#1e272e"/>
+                </g>
+              </svg>
+            </div>
+            <b style="font-size:13px; margin-top:8px; color:#2d3436;">Créer</b>
+          </div>
+
+                    <!-- الدائرة الثانية: Calendrier -->
+   <div onclick="document.getElementById('biblio-home').style.display='none'; document.getElementById('biblio-cal-view').style.display='block'; document.getElementById('bib-cal-today-badge').innerText=(new Date()).getDate(); goTodayBibCal();" style="display:flex; flex-direction:column; align-items:center; cursor:pointer; width:84px;">
+            <div style="width:74px; height:74px; border-radius:50%; overflow:hidden; box-shadow:0 6px 16px rgba(9,132,227,0.35); border:3px solid #fff; background:linear-gradient(135deg, #74b9ff, #0984e3); display:flex; align-items:center; justify-content:center;">
+              <svg viewBox="0 0 100 100" width="54" height="54">
+                <rect x="14" y="22" width="72" height="64" rx="12" fill="#ffffff"/>
+                <path d="M14,34 A12,12 0 0,1 26,22 L74,22 A12,12 0 0,1 86,34 L86,42 L14,42 Z" fill="#ff7675"/>
+                <rect x="30" y="14" width="6" height="14" rx="3" fill="#2d3436"/>
+                <rect x="64" y="14" width="6" height="14" rx="3" fill="#2d3436"/>
+                <rect x="24" y="52" width="14" height="10" rx="3" fill="#55efc4"/>
+                <rect x="43" y="52" width="14" height="10" rx="3" fill="#74b9ff"/>
+                <rect x="62" y="52" width="14" height="10" rx="3" fill="#ffeaa7"/>
+                <rect x="24" y="68" width="14" height="10" rx="3" fill="#a29bfe"/>
+                <rect x="43" y="68" width="14" height="10" rx="3" fill="#fab1a0"/>
+              </svg>
+            </div>
+            <b style="font-size:13px; margin-top:8px; color:#2d3436;">Calendrier</b>
+          </div>
+          <!-- الدائرة الثالثة: Calculateur Moyenne -->
+          <div onclick="openBiblioMoy()" style="display:flex; flex-direction:column; align-items:center; cursor:pointer; width:80px; flex-shrink:0;">
+            <div style="width:74px; height:74px; border-radius:50%; overflow:hidden; box-shadow:0 6px 16px rgba(108,92,231,0.35); border:3px solid #fff; background:linear-gradient(135deg, #a29bfe, #6c5ce7); display:flex; align-items:center; justify-content:center;">
+              <svg viewBox="0 0 100 100" width="52" height="52">
+                <rect x="22" y="14" width="56" height="72" rx="10" fill="#ffffff"/>
+                <rect x="30" y="22" width="40" height="16" rx="4" fill="#dfe6e9"/>
+                <text x="65" y="34" font-size="11" font-weight="bold" fill="#2d3436" text-anchor="end">20.0</text>
+                <circle cx="36" cy="48" r="5" fill="#74b9ff"/>
+                <circle cx="50" cy="48" r="5" fill="#74b9ff"/>
+                <circle cx="64" cy="48" r="5" fill="#ff7675"/>
+                <circle cx="36" cy="62" r="5" fill="#74b9ff"/>
+                <circle cx="50" cy="62" r="5" fill="#74b9ff"/>
+                <circle cx="64" cy="62" r="5" fill="#ff7675"/>
+                <circle cx="36" cy="76" r="5" fill="#74b9ff"/>
+                <rect x="45" y="71" width="24" height="10" rx="5" fill="#00b894"/>
+              </svg>
+            </div>
+            <b style="font-size:13px; margin-top:8px; color:#2d3436;">Moyenne</b>
+          </div>
+
+          <!-- الدائرة الرابعة: Astuces & Formules -->
+          <div onclick="openBiblioAstuces()" style="display:flex; flex-direction:column; align-items:center; cursor:pointer; width:80px; flex-shrink:0;">
+            <div style="width:74px; height:74px; border-radius:50%; overflow:hidden; box-shadow:0 6px 16px rgba(243,156,18,0.35); border:3px solid #fff; background:linear-gradient(135deg, #fdcb6e, #e17055); display:flex; align-items:center; justify-content:center;">
+              <svg viewBox="0 0 100 100" width="52" height="52">
+                <circle cx="50" cy="42" r="22" fill="#fff8e7"/>
+                <path d="M40,60 L60,60 L57,72 L43,72 Z" fill="#636e72"/>
+                <rect x="44" y="74" width="12" height="5" rx="2.5" fill="#2d3436"/>
+                <path d="M44,44 Q50,34 56,44" fill="none" stroke="#f39c12" stroke-width="3" stroke-linecap="round"/>
+                <line x1="50" y1="10" x2="50" y2="16" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+                <line x1="22" y1="22" x2="27" y2="27" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+                <line x1="78" y1="22" x2="73" y2="27" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <b style="font-size:13px; margin-top:8px; color:#2d3436;">Astuces</b>
+          </div>
+
+          <!-- الدائرة الخامسة: Capsule Temporelle -->
+          <div onclick="openBiblioCapsule()" style="display:flex; flex-direction:column; align-items:center; cursor:pointer; width:80px; flex-shrink:0;">
+            <div style="width:74px; height:74px; border-radius:50%; overflow:hidden; box-shadow:0 6px 16px rgba(232,67,147,0.35); border:3px solid #fff; background:linear-gradient(135deg, #fd79a8, #e84393); display:flex; align-items:center; justify-content:center;">
+              <svg viewBox="0 0 100 100" width="52" height="52">
+                <rect x="18" y="30" width="64" height="44" rx="8" fill="#ffffff"/>
+                <polyline points="18,32 50,56 82,32" fill="none" stroke="#e84393" stroke-width="4" stroke-linecap="round"/>
+                <circle cx="50" cy="54" r="11" fill="#ffeaa7" stroke="#f39c12" stroke-width="2"/>
+                <rect x="46" y="53" width="8" height="7" rx="1.5" fill="#2d3436"/>
+                <path d="M47,53 V50 A3,3 0 0,1 53,50 V53" fill="none" stroke="#2d3436" stroke-width="2"/>
+              </svg>
+            </div>
+            <b style="font-size:13px; margin-top:8px; color:#2d3436;">Capsule</b>
+          </div>
+          <!-- الدائرة السادسة: Budget & Dépenses -->
+          <div onclick="openBiblioBudget()" style="display:flex; flex-direction:column; align-items:center; cursor:pointer; width:80px; flex-shrink:0;">
+            <div style="width:74px; height:74px; border-radius:50%; overflow:hidden; box-shadow:0 6px 16px rgba(0,184,148,0.35); border:3px solid #fff; background:linear-gradient(135deg, #55efc4, #00b894); display:flex; align-items:center; justify-content:center;">
+              <svg viewBox="0 0 100 100" width="52" height="52">
+                <rect x="18" y="28" width="64" height="46" rx="10" fill="#ffffff"/>
+                <path d="M18,38 Q18,28 28,28 L72,28 Q82,28 82,38 L82,42 L18,42 Z" fill="#ffeaa7"/>
+                <rect x="60" y="46" width="24" height="14" rx="7" fill="#00b894"/>
+                <circle cx="67" cy="53" r="3" fill="#ffffff"/>
+                <text x="38" y="62" font-size="14" font-weight="bold" fill="#00b894" text-anchor="middle">DT</text>
+              </svg>
+            </div>
+            <b style="font-size:13px; margin-top:8px; color:#2d3436;">Budget</b>
+          </div>
+
+        </div>
+
+            <!-- مستطيل المزاج تحت الدوائر (يتلون حسب الثيم) -->
+        <div class="mood-theme-card" onclick="openMoodPickerModal()" style="background:linear-gradient(135deg, #6c5ce7, #8e44ad); color:white; padding:16px 18px; border-radius:20px; margin-top:24px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.1);">
+          <div>
+            <b style="font-size:15px; color:white; display:block;">Comment vous sentez-vous ?</b>
+            <small style="color:rgba(255,255,255,0.85); font-size:12px;">Appuyez pour enregistrer</small>
+          </div>
+          <div style="display:flex; align-items:center;">
+            <span style="width:28px;height:28px;border-radius:50%;background:#fdd835;display:inline-flex;align-items:center;justify-content:center;font-size:14px;border:2px solid rgba(255,255,255,0.5);">😉</span>
+            <span style="width:28px;height:28px;border-radius:50%;background:#aed581;display:inline-flex;align-items:center;justify-content:center;font-size:14px;margin-left:-8px;border:2px solid rgba(255,255,255,0.5);">😊</span>
+            <span style="width:28px;height:28px;border-radius:50%;background:#b39ddb;display:inline-flex;align-items:center;justify-content:center;font-size:14px;margin-left:-8px;border:2px solid rgba(255,255,255,0.5);">😢</span>
+            <span style="width:28px;height:28px;border-radius:50%;background:#e57373;display:inline-flex;align-items:center;justify-content:center;font-size:14px;margin-left:-8px;border:2px solid rgba(255,255,255,0.5);">😠</span>
+            <span style="width:28px;height:28px;border-radius:50%;background:#1e272e;color:white;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:bold;margin-left:-8px;border:2px solid rgba(255,255,255,0.5);">+</span>
+          </div>
+        </div>
+               <!-- مستطيل Roulette Anti-Flemme تحت مستطيل المزاج -->
+        <div onclick="openRouletteModal()" style="background:linear-gradient(135deg, #00b894, #0984e3); color:white; padding:16px 18px; border-radius:20px; margin-top:14px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.1);">
+          <div>
+            <b style="font-size:15px; color:white; display:block;">🎡 Roulette Anti-Flemme</b>
+            <small style="color:rgba(255,255,255,0.9); font-size:12px;">Révision 📚 ou Détente 🎧 ? Appuyez pour tourner</small>
+          </div>
+          <div style="width:38px; height:38px; border-radius:50%; background:rgba(255,255,255,0.22); display:flex; align-items:center; justify-content:center; font-size:20px;">🎲</div>
+        </div>
+                         <!-- صف البطاقتين المتجاورتين (أدعية وتحفيز + شرب الماء 1.5L) -->
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:14px;">
+          
+          <!-- البطاقة 1: أدعية & تحفيز -->
+          <div onclick="openBiblioInspo()" style="border-radius:20px; overflow:hidden; cursor:pointer; box-shadow:0 6px 16px rgba(0,153,204,0.28); border:2px solid #fff; background:#0099cc; display:flex; flex-direction:column; justify-content:space-between;">
+            <svg viewBox="0 0 300 220" width="100%" style="display:block;">
+              <rect width="300" height="220" fill="#0099cc"/>
+              <polygon points="155,22 160,36 175,36 163,45 167,59 155,50 143,59 147,45 135,36 150,36" fill="#ffffff"/>
+              <path d="M205,65 H230 A8,8 0 0,0 228,50 A10,10 0 0,0 209,52 A7,7 0 0,0 205,65 Z" fill="#ffffff"/>
+              <path d="M85,125 H108 A7,7 0 0,0 106,112 A9,9 0 0,0 89,114 A6,6 0 0,0 85,125 Z" fill="#ffffff"/>
+              <path d="M40,175 H72 A9,9 0 0,0 70,158 A12,12 0 0,0 47,160 A8,8 0 0,0 40,175 Z" fill="#ffffff"/>
+              <path d="M235,165 H256 A6,6 0 0,0 254,154 A8,8 0 0,0 239,155 A5,5 0 0,0 235,165 Z" fill="#ffffff"/>
+              <g fill="#ffffff" stroke="#a0522d" stroke-width="2.5">
+                <rect x="115" y="135" width="52" height="11" rx="3"/>
+                <rect x="115" y="147" width="52" height="11" rx="3"/>
+                <rect x="115" y="159" width="52" height="11" rx="3"/>
+                <rect x="115" y="171" width="52" height="11" rx="3"/>
+                <rect x="115" y="183" width="52" height="11" rx="3"/>
+                <rect x="115" y="195" width="52" height="11" rx="3"/>
+                <rect x="115" y="207" width="52" height="11" rx="3"/>
+              </g>
+              <path d="M143,92 Q165,112 178,142 L162,138 L156,146 Q146,120 138,100 Z" fill="#ff2e2e"/>
+              <circle cx="141" cy="83" r="7" fill="#d9a077"/>
+              <path d="M144,77 Q151,80 148,91 L142,89 Z" fill="#4a2c18"/>
+              <line x1="143" y1="86" x2="162" y2="62" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/>
+              <rect x="136" y="89" width="10" height="16" rx="4" fill="#ffffff"/>
+              <path d="M138,104 L124,114 L124,133" fill="none" stroke="#111111" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M143,104 L150,133" fill="none" stroke="#111111" stroke-width="5.5" stroke-linecap="round"/>
+            </svg>
+            <div style="background:rgba(0,0,0,0.45); color:white; text-align:center; padding:6px 4px; font-size:11.5px; font-weight:bold;">
+              🤲 أدعية & تحفيز ✨
+            </div>
+          </div>
+
+                   <!-- البطاقة 2: شرب الماء 1.5L (كأس 250ml أو نصف لتر 0.5L) -->
+          <div onclick="drinkWaterUnit()" style="border-radius:20px; overflow:hidden; cursor:pointer; box-shadow:0 6px 16px rgba(9,132,227,0.28); border:2px solid #fff; background:linear-gradient(180deg, #74b9ff 0%, #0984e3 100%); display:flex; flex-direction:column; justify-content:space-between; position:relative;">
+            <div style="padding:10px 8px 4px; text-align:center; color:white;">
+              <!-- أزرار الاختيار بين الكأس ونصف لتر + زر إعادة الضبط -->
+                           <!-- أزرار الاختيار من الفوق + أيقونة المنحنى 📊 بجانب زر الإعادة ↺ على اليمين -->
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:3px; padding:0 2px;">
+                <div style="display:flex; gap:3px; background:rgba(0,0,0,0.18); padding:2px; border-radius:9px;">
+                  <button type="button" id="btn-water-250" onclick="event.stopPropagation(); setWaterUnit(250)" style="background:white; color:#0984e3; border:none; padding:2px 6px; border-radius:7px; font-size:9.5px; font-weight:bold; cursor:pointer;">🥤 250ml</button>
+                  <button type="button" id="btn-water-500" onclick="event.stopPropagation(); setWaterUnit(500)" style="background:transparent; color:white; border:none; padding:2px 6px; border-radius:7px; font-size:9.5px; font-weight:bold; cursor:pointer;">🍶 0.5L</button>
+                </div>
+                <div style="display:flex; align-items:center; gap:5px;">
+                  <button type="button" onclick="event.stopPropagation(); openProfileSettings(); openSettingsWaterView();" style="background:rgba(255,255,255,0.22); border:none; color:white; padding:2px 5px; border-radius:6px; font-size:11px; cursor:pointer;" title="Courbe Hydratation">📊</button>
+                  <button type="button" onclick="event.stopPropagation(); resetWaterToday()" style="background:none; border:none; color:rgba(255,255,255,0.85); font-size:12px; cursor:pointer;" title="Réinitialiser">↺</button>
+                </div>
+              </div>
+
+              <!-- رسمة الكأس/القارورة والماء -->
+              <svg viewBox="0 0 100 100" width="66" height="66" style="margin:2px auto; display:block;">
+                <path d="M28,16 L72,16 L65,86 Q64,92 58,92 L42,92 Q36,92 35,86 Z" fill="rgba(255,255,255,0.25)" stroke="#ffffff" stroke-width="3.5"/>
+                <clipPath id="glassClip">
+                  <path d="M30,18 L70,18 L63,85 Q62,89 58,89 L42,89 Q38,89 37,85 Z"/>
+                </clipPath>
+                <rect id="water-fill-rect" x="25" y="89" width="50" height="75" fill="#81ecec" clip-path="url(#glassClip)" style="transition: y 0.35s ease;"/>
+                <circle cx="44" cy="65" r="2.5" fill="#ffffff" opacity="0.7"/>
+                <circle cx="56" cy="52" r="2" fill="#ffffff" opacity="0.7"/>
+                <circle cx="48" cy="40" r="3" fill="#ffffff" opacity="0.6"/>
+              </svg>
+              <b id="water-liters-txt" style="font-size:14px; display:block;">0.00L / 2L</b>
+              <small id="water-glasses-txt" style="font-size:10px; opacity:0.9;">Appuyez +250ml 💧</small>
+            </div>
+            <div id="water-bottom-bar" style="background:rgba(0,0,0,0.35); color:white; text-align:center; padding:6px 4px; font-size:11.5px; font-weight:bold;">
+              💧 Hydratation
+            </div>
+          </div>
+        </div>
+</div>
+      <!-- 7. شاشة الأدعية والتحفيز الكاملة (برا من #biblio-home) -->
+      <div id="biblio-inspo-view" style="display:none; padding-bottom:65px;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+          <button type="button" onclick="backToBiblioHome()" style="background:none; border:none; font-size:22px; cursor:pointer; color:inherit;">←</button>
+          <h2 style="font-size:20px; margin:0;">🤲 أدعية & تحفيز</h2>
+        </div>
+
+        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; margin-bottom:16px;">
+          <button type="button" id="btn-inspo-etude" onclick="switchInspoTab('etude')" style="padding:10px 6px; border-radius:14px; border:none; background:#6c5ce7; color:white; font-size:12px; font-weight:bold; cursor:pointer; box-shadow:0 3px 10px rgba(108,92,231,0.25);">🎓 دراسة</button>
+          <button type="button" id="btn-inspo-vie" onclick="switchInspoTab('vie')" style="padding:10px 6px; border-radius:14px; border:none; background:#f1f2f6; color:#636e72; font-size:12px; font-weight:bold; cursor:pointer;">🌍 حياة وعمل</button>
+          <button type="button" id="btn-inspo-motiv" onclick="switchInspoTab('motiv')" style="padding:10px 6px; border-radius:14px; border:none; background:#f1f2f6; color:#636e72; font-size:12px; font-weight:bold; cursor:pointer;">✨ تحفيز</button>
+        </div>
+
+        <div id="inspo-full-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </div>
+   
+      <!-- 2. شاشة Créer (المربعين الصغار ثابتين الفوق + الأسابيع والبطاقات تحتهم مباشرة) -->
+      <div id="biblio-creer-view" style="display:none; padding-bottom:65px;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+          <button type="button" onclick="backToBiblioHome()" style="background:none; border:none; font-size:22px; cursor:pointer; color:inherit;">←</button>
+          <h2 style="font-size:20px; margin:0;">✍️ Créer</h2>
+        </div>
+
+                <!-- الـ 3 مربعات الصغار الثابتين الفوق (Notes & Journal & Flashcards) -->
+        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; margin-bottom:18px;">
+          <div id="tab-card-notes" onclick="selectCreerTab('notes')" style="background:linear-gradient(135deg, #0984e3, #74b9ff); color:white; height:64px; border-radius:16px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; cursor:pointer; box-shadow:0 4px 12px rgba(9,132,227,0.3); border:3px solid #ffeaa7; transition:0.2s;">
+            <span style="font-size:20px;">📝</span>
+            <b style="font-size:13px;">Notes</b>
+          </div>
+
+          <div id="tab-card-journal" onclick="selectCreerTab('journal')" style="background:linear-gradient(135deg, #e17055, #fdcb6e); color:white; height:64px; border-radius:16px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; cursor:pointer; box-shadow:0 4px 12px rgba(225,112,85,0.2); border:3px solid transparent; opacity:0.8; transition:0.2s;">
+            <span style="font-size:20px;">📔</span>
+            <b style="font-size:13px;">Journal</b>
+          </div>
+
+          <div id="tab-card-flash" onclick="selectCreerTab('flash')" style="background:linear-gradient(135deg, #00b894, #55efc4); color:white; height:64px; border-radius:16px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; cursor:pointer; box-shadow:0 4px 12px rgba(0,184,148,0.2); border:3px solid transparent; opacity:0.8; transition:0.2s;">
+            <span style="font-size:20px;">🃏</span>
+            <b style="font-size:13px;">Flashcards</b>
+          </div>
+        </div>
+
+        <!-- شريط الأسابيع (Sem 1 -> Sem 5) -->
+        <div id="biblio-weeks-bar" style="display:flex; justify-content:space-between; gap:6px; margin-bottom:16px;"></div>
+        <!-- زر Lancer le Quiz (يظهر فقط في Flashcards) -->
+        <div id="fc-quiz-banner" style="display:none; margin-bottom:14px;">
+          <button type="button" onclick="startFlashcardQuiz()" style="width:100%; padding:12px; border-radius:16px; border:none; background:linear-gradient(135deg, #6c5ce7, #00b894); color:white; font-weight:bold; font-size:14px; cursor:pointer; box-shadow:0 4px 12px rgba(108,92,231,0.25);">🧠 Lancer un Quiz sur cette semaine</button>
+        </div>
+
+        <!-- شبكة البطاقات (ربع الصفحة للنوتة / بطاقات الجورنال) -->
+        <div id="biblio-cards-grid" style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;"></div>
+
+        <!-- زر + العائم في الوسط من اللوطة -->
+        <button type="button" onclick="openNoteEditor()" style="position:fixed; bottom:74px; left:50%; transform:translateX(-50%); width:56px; height:56px; border-radius:50%; background:#6c5ce7; color:white; border:none; font-size:30px; box-shadow:0 6px 20px rgba(108,92,231,0.45); cursor:pointer; z-index:45; display:flex; align-items:center; justify-content:center;">+</button>
+      </div>
+         <!-- 3. شاشة Calendrier (نفس ستايل التصويرة بالضبط) -->
+      <div id="biblio-cal-view" style="display:none; padding-bottom:65px;">
+        <!-- الشريط الفوقاني: زر رجوع + الشهر + زر اليوم -->
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <button type="button" onclick="backToBiblioHome()" style="background:none; border:none; font-size:22px; cursor:pointer; color:inherit;">←</button>
+          <div style="display:flex; align-items:center; gap:12px;">
+            <button type="button" onclick="changeBibCalMonth(-1)" style="background:none; border:none; font-size:16px; cursor:pointer; color:inherit;">◀</button>
+            <b id="bib-cal-month-title" style="font-size:17px; text-transform:uppercase; letter-spacing:1px;">NOVEMBRE 2026</b>
+            <button type="button" onclick="changeBibCalMonth(1)" style="background:none; border:none; font-size:16px; cursor:pointer; color:inherit;">▶</button>
+          </div>
+          <div onclick="goTodayBibCal()" id="bib-cal-today-badge" style="border:2px solid #2d3436; border-radius:8px; padding:2px 7px; font-size:12px; font-weight:bold; cursor:pointer;">21</div>
+        </div>
+
+        <!-- جدول الأيام الكبير -->
+        <div id="bib-full-cal-grid" style="display:grid; grid-template-columns: repeat(7, 1fr); border-top:1px solid #dfe6e9; border-left:1px solid #dfe6e9; border-radius:12px; overflow:hidden; background:linear-gradient(180deg, #e0f7fa 0%, #ffffff 100%);"></div>
+
+        <!-- تفاصيل المهام كي تنزل على نهار معين -->
+        <div id="bib-cal-day-details" style="margin-top:16px;"></div>
+      </div>
+  
+           <!-- 4. شاشة Calculateur Moyenne (اختيار الشعبة + حساب المعدل) -->
+      <div id="biblio-moy-view" style="display:none; padding-bottom:65px;">
+        <!-- الشريط الفوقاني -->
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <button type="button" onclick="backToBiblioHome()" style="background:none; border:none; font-size:22px; cursor:pointer; color:inherit;">←</button>
+            <h2 style="font-size:20px; margin:0;">🎓 Moyenne Bac</h2>
+          </div>
+          <button type="button" id="btn-change-sec" onclick="showSectionPicker()" style="display:none; background:#f1f2f6; border:none; padding:6px 10px; border-radius:10px; font-size:11px; font-weight:bold; cursor:pointer; color:#6c5ce7;">🔄 Section</button>
+        </div>
+
+        <!-- المرحلة 1: مربع اختيار الشعبة (اقتراحات الشعب الكل) -->
+        <div id="moy-section-picker" style="background:#f8f9fa; padding:18px; border-radius:20px; border:1px solid #eee;">
+          <h3 style="font-size:16px; color:#2d3436; margin-bottom:4px; text-align:center;">Choisissez votre section Bac 📚</h3>
+          <p style="font-size:12px; color:#636e72; margin-bottom:16px; text-align:center;">Sélectionnez votre filière pour charger les matières et coefficients.</p>
+          <div id="moy-sections-grid" style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+  <div onclick="selectBacSection('eco')" style="background:linear-gradient(135deg, #6c5ce7, #a29bfe); color:white; padding:16px 10px; border-radius:16px; text-align:center; font-weight:bold; font-size:13px; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,0.12);">📊 Économie & Gestion</div>
+  <div onclick="selectBacSection('sciences')" style="background:linear-gradient(135deg, #00b894, #55efc4); color:white; padding:16px 10px; border-radius:16px; text-align:center; font-weight:bold; font-size:13px; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,0.12);">🧬 Sciences Exp.</div>
+  <div onclick="selectBacSection('maths')" style="background:linear-gradient(135deg, #0984e3, #74b9ff); color:white; padding:16px 10px; border-radius:16px; text-align:center; font-weight:bold; font-size:13px; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,0.12);">📐 Mathématiques</div>
+  <div onclick="selectBacSection('info')" style="background:linear-gradient(135deg, #2d3436, #636e72); color:white; padding:16px 10px; border-radius:16px; text-align:center; font-weight:bold; font-size:13px; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,0.12);">💻 Informatique</div>
+  <div onclick="selectBacSection('tech')" style="background:linear-gradient(135deg, #e17055, #fab1a0); color:white; padding:16px 10px; border-radius:16px; text-align:center; font-weight:bold; font-size:13px; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,0.12);">⚙️ Technique</div>
+  <div onclick="selectBacSection('lettres')" style="background:linear-gradient(135deg, #e84393, #fd79a8); color:white; padding:16px 10px; border-radius:16px; text-align:center; font-weight:bold; font-size:13px; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,0.12);">📖 Lettres</div>
+  <div onclick="selectBacSection('sport')" style="background:linear-gradient(135deg, #f39c12, #fdcb6e); color:white; padding:16px 10px; border-radius:16px; text-align:center; font-weight:bold; font-size:13px; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,0.12);">🏅 Sport</div>
+</div>
+        </div>
+
+        <!-- المرحلة 2: شاشة الحساب (تظهر بعد اختيار الشعبة) -->
+        <div id="moy-calc-area" style="display:none;">
+                  <!-- بطاقة النتيجة الكبيرة الفوق -->
+          <div id="moy-result-card" style="background:linear-gradient(135deg, #6c5ce7, #8e44ad); color:white; padding:18px; border-radius:20px; text-align:center; margin-bottom:14px; box-shadow:0 6px 16px rgba(108,92,231,0.3);">
+            <div id="moy-active-sec-lbl" style="font-size:12px; font-weight:bold; opacity:0.9; margin-bottom:2px;">Bac Économie & Gestion</div>
+            <div id="moy-big-score" style="font-size:38px; font-weight:bold; margin:4px 0;">0.00 / 20</div>
+            <div id="moy-mention-badge" style="display:inline-block; background:rgba(255,255,255,0.2); padding:4px 14px; border-radius:12px; font-size:12px; font-weight:bold;">Entrez vos notes ci-dessous</div>
+            <!-- نصيحة الإنقاذ إذا المعدل أقل من 10 -->
+            <div id="moy-advice-box" style="display:none; margin-top:12px; background:rgba(0,0,0,0.22); padding:10px 12px; border-radius:14px; font-size:12px; line-height:1.5; text-align:left;"></div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <small style="font-weight:bold; color:#636e72;">Matières & Coefficients</small>
+            <button type="button" onclick="resetMoyNotes()" style="background:none; border:none; font-size:12px; font-weight:bold; cursor:pointer; color:#e74c3c;">🗑️ Vider les notes</button>
+          </div>
+
+          <!-- قائمة المواد -->
+          <div id="moy-subjects-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+      </div>
+     
+                <!-- 5. شاشة Astuces, Formules & Plans Bac (حسب الشعبة وكل الفصول) -->
+      <div id="biblio-astuces-view" style="display:none; padding-bottom:65px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <button type="button" onclick="backToBiblioHome()" style="background:none; border:none; font-size:22px; cursor:pointer; color:inherit;">←</button>
+            <h2 style="font-size:20px; margin:0;">💡 Formules & Cours</h2>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" id="btn-ast-sec" onclick="showAstuceSectionPicker()" style="background:#f1f2f6; border:none; padding:6px 10px; border-radius:10px; font-size:11px; font-weight:bold; cursor:pointer; color:#6c5ce7;">🔄 Section</button>
+            <button type="button" class="btn" style="padding:6px 10px; font-size:11px;" onclick="toggleAddAstuceForm()">+ Ajouter</button>
+          </div>
+        </div>
+
+        <!-- مربع اختيار الشعبة (إذا مزال ماختارش) -->
+        <div id="ast-section-picker" style="display:none; background:#f8f9fa; padding:18px; border-radius:20px; border:1px solid #eee; margin-bottom:14px;">
+          <h3 style="font-size:16px; color:#2d3436; margin-bottom:4px; text-align:center;">Choisissez votre section 📚</h3>
+          <p style="font-size:12px; color:#636e72; margin-bottom:14px; text-align:center;">Pour afficher toutes les formules et règles de vos chapitres.</p>
+          <div id="ast-sections-grid" style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;"></div>
+        </div>
+
+        <!-- محتوى القواعد (يظهر بعد اختيار الشعبة) -->
+        <div id="ast-main-content">
+          <div id="ast-active-sec-banner" style="font-size:12px; font-weight:bold; color:#6c5ce7; margin-bottom:10px;"></div>
+
+          <!-- فورم إضافة قاعدة أو ملخص جديد -->
+          <div id="add-astuce-box" style="display:none; background:#f8f9fa; padding:14px; border-radius:16px; border:1px solid #eee; margin-bottom:14px;">
+            <input type="text" id="ast-inp-cat" class="inp" placeholder="Matière (Ex: Gestion, Physique, Espagnol...)" style="margin-top:0;">
+            <input type="text" id="ast-inp-title" class="inp" placeholder="Chapitre / Titre (Ex: Chapitre 2 - BFR)">
+            <textarea id="ast-inp-body" class="inp" rows="4" placeholder="Écrivez les règles et formules ici..."></textarea>
+            <button type="button" class="btn" style="width:100%;" onclick="saveNewAstuce()">💾 Enregistrer la fiche</button>
+          </div>
+
+          <!-- فلاتر المواد -->
+          <div id="astuces-filters" style="display:flex; gap:6px; overflow-x:auto; padding-bottom:8px; margin-bottom:12px;"></div>
+
+          <!-- قائمة البطاقات -->
+          <div id="astuces-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+      </div>
+      <!-- 6. شاشة Capsule Temporelle (رسائل مقفولة لتاريخ الباك) -->
+      <div id="biblio-cap-view" style="display:none; padding-bottom:65px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <button type="button" onclick="backToBiblioHome()" style="background:none; border:none; font-size:22px; cursor:pointer; color:inherit;">←</button>
+            <h2 style="font-size:20px; margin:0;">💌 Capsule Temporelle</h2>
+          </div>
+          <button type="button" class="btn" style="padding:6px 12px; font-size:12px;" onclick="toggleCapForm()">+ Écrire</button>
+        </div>
+
+        <p style="font-size:12px; color:#636e72; margin-bottom:14px;">Écrivez une lettre à votre futur vous. Elle restera verrouillée 🔒 jusqu’à la date choisie !</p>
+
+        <!-- فورم كتابة رسالة جديدة -->
+        <div id="cap-form-box" style="display:none; background:#f8f9fa; padding:16px; border-radius:18px; border:1px solid #eee; margin-bottom:16px;">
+          <label style="font-size:12px; font-weight:bold; display:block; margin-bottom:4px;">Titre de la lettre</label>
+          <input type="text" id="cap-inp-title" class="inp" placeholder="Ex: Pour le jour des résultats du Bac 🎓" style="margin-top:0;">
+
+          <label style="font-size:12px; font-weight:bold; display:block; margin-bottom:4px;">Date d’ouverture 🔒</label>
+          <input type="date" id="cap-inp-date" class="inp" style="margin-top:0;">
+
+          <label style="font-size:12px; font-weight:bold; display:block; margin-bottom:4px;">Votre message</label>
+          <textarea id="cap-inp-msg" class="inp" rows="5" placeholder="Cher moi du futur, aujourd’hui je révise dur pour..." style="margin-top:0;"></textarea>
+
+          <button type="button" class="btn" style="width:100%; padding:12px; border-radius:14px; background:#e84393;" onclick="saveNewCapsule()">🔒 Verrouiller la capsule</button>
+        </div>
+
+        <!-- قائمة الرسائل -->
+        <div id="cap-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </div>
+      <!-- 8. شاشة Budget & Dépenses (تتبع المصروف بالدينار DT) -->
+      <div id="biblio-budget-view" style="display:none; padding-bottom:75px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <button type="button" onclick="backToBiblioHome()" style="background:none; border:none; font-size:22px; cursor:pointer; color:inherit;">←</button>
+            <h2 style="font-size:20px; margin:0;">💰 Mon Budget</h2>
+          </div>
+          <button type="button" onclick="editTotalBudget()" style="background:#f1f2f6; border:none; padding:6px 11px; border-radius:10px; font-size:11.5px; font-weight:bold; cursor:pointer; color:#6c5ce7;">✏️ Budget</button>
+        </div>
+
+        <!-- بطاقة الملخص الكبيرة -->
+        <div id="budget-summary-card" style="background:linear-gradient(135deg, #00b894, #0984e3); color:white; padding:18px; border-radius:20px; margin-bottom:16px; box-shadow:0 6px 16px rgba(0,184,148,0.28);">
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; opacity:0.9;">
+            <span>Reste disponible</span>
+            <span id="budget-total-lbl">Budget : 100.00 DT</span>
+          </div>
+          <div id="budget-reste-txt" style="font-size:34px; font-weight:bold; margin:6px 0;">100.00 DT</div>
+          <div style="background:rgba(255,255,255,0.25); height:8px; border-radius:8px; overflow:hidden; margin-bottom:8px;">
+            <div id="budget-bar-fill" style="background:#ffeaa7; height:100%; width:0%; transition:0.35s;"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:11.5px; font-weight:bold;">
+            <span id="budget-spent-lbl">💸 Dépensé : 0.00 DT</span>
+            <span id="budget-pct-lbl">0% utilisé</span>
+          </div>
+        </div>
+
+        <!-- فورم إضافة مصروف جديد -->
+        <div style="background:#f8f9fa; padding:14px; border-radius:18px; border:1px solid #eee; margin-bottom:16px;">
+          <b style="font-size:13.5px; display:block; margin-bottom:8px;">➕ Ajouter une dépense</b>
+          <div style="display:flex; gap:8px; margin-bottom:8px;">
+            <input type="number" id="bud-inp-amount" class="inp" step="0.1" min="0" placeholder="Montant (DT)" style="flex:1; margin:0; font-weight:bold;">
+            <select id="bud-inp-cat" class="inp" style="flex:1; margin:0;">
+              <option value="☕ Café / Food">☕ Café / Food</option>
+              <option value="🚌 Transport">🚌 Transport</option>
+              <option value="📚 Études / Livres">📚 Études / Livres</option>
+              <option value="🛍️ Shopping">🛍️ Shopping</option>
+              <option value="💡 Autre">💡 Autre</option>
+            </select>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="bud-inp-note" class="inp" placeholder="Description (Ex: Café, Bus, Polycopié...)" style="flex:1; margin:0;">
+            <button type="button" class="btn" onclick="addNewExpense()" style="padding:0 16px;">Ajouter</button>
+          </div>
+        </div>
+
+        <!-- قائمة المصاريف -->
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <b style="font-size:14px;">🧾 Historique des dépenses</b>
+          <button type="button" onclick="clearAllExpenses()" style="background:none; border:none; color:#e74c3c; font-size:11.5px; font-weight:bold; cursor:pointer;">🗑️ Tout vider</button>
+        </div>
+        <div id="budget-expenses-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+
+ </div>
+             <!-- الصفحة الجديدة: Défis & Habitudes -->
+    <div id="page-defis" style="display:none; position:absolute; top:0; left:0; width:100%; padding:22px 30px 95px;">
+      <h2 style="font-size:22px; color:#2d3436; margin-bottom:4px;">🏆 Défis & Habitudes</h2>
+      <p style="color:#636e72; font-size:12px; margin-bottom:18px;">Construisez votre discipline chaque jour et gagnez des XP !</p>
+
+      <!-- القسم 1: العادات اليومية (Habitudes) -->
+      <div style="background:#f8f9fa; padding:16px; border-radius:20px; border:1px solid #eee; margin-bottom:18px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div>
+            <b style="font-size:15px; display:block;">🔄 Mes Habitudes du jour</b>
+            <small id="habits-progress-txt" style="color:#00b894; font-weight:bold; font-size:11px;">0 / 4 complétées</small>
+          </div>
+          <button type="button" class="btn" style="padding:6px 12px; font-size:11.5px;" onclick="toggleAddHabitForm()">+ Habitude</button>
+        </div>
+
+        <div id="add-habit-box" style="display:none; background:white; padding:12px; border-radius:14px; border:1px solid #dfe6e9; margin-bottom:12px;">
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="hab-inp-icon" class="inp" value="⭐" maxlength="2" style="width:48px; text-align:center; margin:0; font-size:18px;">
+            <input type="text" id="hab-inp-title" class="inp" placeholder="Ex: Faire 20 min de sport..." style="flex:1; margin:0;">
+          </div>
+          <button type="button" class="btn" style="width:100%; margin-top:8px;" onclick="saveNewHabit()">💾 Ajouter l’habitude</button>
+        </div>
+
+        <div id="habits-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+
+      <!-- القسم 2: التحديات (Défis) -->
+      <div style="background:#f8f9fa; padding:16px; border-radius:20px; border:1px solid #eee;">
+        <b style="font-size:15px; display:block; margin-bottom:4px;">🎯 Défis du Jour & Semaine</b>
+        <small style="color:#636e72; font-size:11px; display:block; margin-bottom:12px;">Remplissez les objectifs pour réclamer vos bonus XP !</small>
+        <div id="defis-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </div>
+       <!-- قسم الـ 10 ميداليات الكاملة في صفحة التحديات -->
+   <div style="background:#f8f9fa; padding:16px; border-radius:20px; border:1px solid #eee; margin-top:18px;">
+     <b style="font-size:15px; display:block; margin-bottom:12px;">🏅 Mes Médailles (10)</b>
+     <div id="medals-grid" style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px;"></div>
+   </div>
+
+
+    </div>
+
+       <!-- 4. الصفحة الرابعة: Profil Personnel -->
+    <div id="page-profil" style="display:none; position:absolute; top:0; left:0; width:100%; padding:22px 30px 95px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <div>
+          <h2 style="font-size:22px; color:#2d3436; margin-bottom:2px;">👤 Mon Profil</h2>
+          <p style="color:#636e72; font-size:12px;">Votre espace personnel et paramètres.</p>
+        </div>
+        <button type="button" id="btn-prof-settings" onclick="openProfileSettings()" style="display:none; background:#f1f2f6; border:none; padding:10px 14px; border-radius:14px; font-size:14px; font-weight:bold; cursor:pointer; color:#2d3436;">⚙️ Paramètres</button>
+      </div>
+
+                <!-- بطاقة البروفايل الملمومة (الصورة يسار + المعلومات يمين + الميداليات تحتهم) -->
+      <div style="background:linear-gradient(135deg, #6c5ce7, #8e44ad); color:white; padding:16px; border-radius:22px; margin-bottom:16px; position:relative; box-shadow:0 8px 20px rgba(108,92,231,0.28);">
+        
+        <!-- الجزء العلوي: الصورة على اليسار + الاسم والمستوى والإيميل والهدف على اليمين -->
+        <div style="display:flex; align-items:center; gap:14px; text-align:left;">
+          <!-- يسار: الصورة -->
+          <div style="display:flex; flex-direction:column; align-items:center; flex-shrink:0;">
+            <div onclick="pickProfileAvatar()" style="width:72px; height:72px; border-radius:50%; background:white; color:#6c5ce7; display:flex; align-items:center; justify-content:center; font-size:32px; font-weight:bold; border:3px solid rgba(255,255,255,0.65); cursor:pointer; overflow:hidden;" title="Changer la photo">
+              <img id="prof-avatar-img" src="" style="display:none; width:100%; height:100%; object-fit:cover;">
+              <span id="prof-avatar-icon">🎓</span>
+            </div>
+            <button type="button" onclick="pickProfileAvatar()" style="background:rgba(0,0,0,0.28); color:white; border:none; padding:2px 8px; border-radius:10px; font-size:10px; cursor:pointer; margin-top:5px;">📷 Photo</button>
+          </div>
+
+          <!-- يمين: الاسم + المستوى + الإيميل + الهدف -->
+          <div style="flex:1; min-width:0;">
+            <h3 id="prof-display-name" style="font-size:18px; margin-bottom:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">طالب</h3>
+            <div id="prof-display-filiere" style="font-size:11.5px; font-weight:bold; opacity:0.95; margin-bottom:2px;">🎓 Étudiant motivé</div>
+            <div id="prof-display-email" style="font-size:11px; opacity:0.85; margin-bottom:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">✉️ Non renseigné</div>
+            <div id="prof-display-bio" style="font-size:11px; background:rgba(255,255,255,0.16); padding:4px 8px; border-radius:8px; font-style:italic; display:inline-block; max-width:100%;"></div>
+          </div>
+        </div>
+
+        <!-- الجزء السفلي: الميداليات المكتسبة تحتهم -->
+        <div style="margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.22); text-align:center;">
+          <div style="font-size:11px; font-weight:bold; opacity:0.95; margin-bottom:6px;">🏆 Mes Médailles gagnées</div>
+          <div id="prof-earned-medals" style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px;"></div>
+        </div>
+      </div>
+
+      <!-- 1. استمارة التعمير (تختفي بعد الحفظ) -->
+      <div id="prof-form-box" style="background:#f8f9fa; padding:16px; border-radius:18px; border:1px solid #eee;">
+        <label style="font-size:12px; font-weight:bold; color:#636e72;">Nom et Prénom</label>
+        <input type="text" id="prof-inp-name" class="inp" placeholder="Ex: Ahmed Ben Ali">
+
+        <label style="font-size:12px; font-weight:bold; color:#636e72;">Niveau / Filière d'étude</label>
+        <input type="text" id="prof-inp-filiere" class="inp" placeholder="Ex: Bac Économie / 2ème Informatique">
+
+        <label style="font-size:12px; font-weight:bold; color:#636e72;">Email</label>
+        <input type="email" id="prof-inp-email" class="inp" placeholder="Ex: etudiant@email.com">
+
+        <label style="font-size:12px; font-weight:bold; color:#636e72;">Bio / Mon objectif de l'année 🎯</label>
+        <input type="text" id="prof-inp-bio" class="inp" placeholder="Ex: Obtenir mon diplôme avec mention !">
+
+        <button type="button" class="btn" style="width:100%; padding:13px; font-size:15px; border-radius:14px; margin-top:4px;" onclick="saveUserProfile()">💾 Enregistrer mon profil</button>
+      </div>
+
+      <!-- 2. واجهة البروفايل الجاهزة (تظهر بعد الحفظ: الميداليات المكتسبة + ملخص الحساب) -->
+   <!-- 2. واجهة البروفايل الجاهزة (المعلومات -> الميداليات -> الروزنامة -> الإحصائيات) -->
+        <div id="prof-view-box">
+      <!-- بطاقة الـ Streak في البروفايل -->
+      <div id="prof-streak-card" style="background:linear-gradient(135deg, #ff7675, #f39c12); color:white; padding:16px 18px; border-radius:20px; margin:14px 0; box-shadow:0 6px 16px rgba(243,156,18,0.28);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="font-size:32px; line-height:1;">🔥</span>
+            <div>
+              <b id="streak-count-txt" style="font-size:18px; display:block;">0 jour de suite</b>
+              <small id="streak-sub-txt" style="font-size:11px; opacity:0.9;">Faites une tâche ou un Focus aujourd’hui !</small>
+            </div>
+          </div>
+          <div style="background:rgba(255,255,255,0.22); padding:5px 10px; border-radius:12px; text-align:center;">
+            <small style="font-size:9px; display:block; opacity:0.9;">RECORD</small>
+            <b id="streak-best-txt" style="font-size:13px;">0 j</b>
+          </div>
+        </div>
+        <!-- أيام الأسبوع السبعة -->
+        <div id="streak-week-dots" style="display:flex; justify-content:space-between; gap:6px;"></div>
+      </div>
+      <!-- بطاقة تقرير الأسبوع الذكي (Bilan Hebdomadaire) -->
+      <div id="prof-bilan-card" style="background:#f8f9fa; padding:16px 18px; border-radius:20px; border:1px solid #eee; margin-bottom:16px; box-shadow:0 4px 12px rgba(0,0,0,0.04);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div>
+            <b style="font-size:15px; color:#2d3436; display:block;">📊 Bilan de la Semaine</b>
+            <small id="bilan-week-range" style="font-size:11px; color:#636e72;">Lundi ➔ Dimanche</small>
+          </div>
+          <span id="bilan-grade-badge" style="background:#6c5ce7; color:white; padding:4px 11px; border-radius:12px; font-size:11px; font-weight:bold;">Score : 0%</span>
+        </div>
+
+        <!-- شبكة الإحصائيات الـ 4 -->
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:12px;">
+          <div style="background:white; padding:10px 12px; border-radius:14px; border:1px solid #eee;">
+            <small style="font-size:10.5px; color:#636e72; display:block;">✅ Tâches faites</small>
+            <b id="bilan-tasks-val" style="font-size:16px; color:#00b894;">0 tâches</b>
+          </div>
+          <div style="background:white; padding:10px 12px; border-radius:14px; border:1px solid #eee;">
+            <small style="font-size:10.5px; color:#636e72; display:block;">⏱️ Temps Focus</small>
+            <b id="bilan-focus-val" style="font-size:16px; color:#6c5ce7;">0h 00m</b>
+          </div>
+          <div style="background:white; padding:10px 12px; border-radius:14px; border:1px solid #eee;">
+            <small style="font-size:10.5px; color:#636e72; display:block;">🔄 Habitudes</small>
+            <b id="bilan-habits-val" style="font-size:16px; color:#0984e3;">0%</b>
+          </div>
+          <div style="background:white; padding:10px 12px; border-radius:14px; border:1px solid #eee;">
+            <small style="font-size:10.5px; color:#636e72; display:block;">🏆 Meilleur jour</small>
+            <b id="bilan-bestday-val" style="font-size:15px; color:#f39c12;">—</b>
+          </div>
+        </div>
+
+        <!-- نصيحة الأسبوع الذكية -->
+        <div id="bilan-advice-txt" style="background:rgba(108,92,231,0.09); color:#2d3436; padding:10px 12px; border-radius:12px; font-size:12px; line-height:1.45; border-left:4px solid #6c5ce7;">
+          💡 Commencez vos tâches et séances Focus pour voir votre analyse de la semaine !
+        </div>
+      </div>
+      
+        <!-- 2. المزاج + الروزنامة في الوسط -->
+        <div style="max-width: 360px; margin: 0 auto 20px; background:#f8f9fa; padding:14px; border-radius:18px; border:1px solid #eee;">
+     <div class="mood-theme-card" onclick="openMoodPickerModal()" style="text-align:center; margin-bottom:10px; background:linear-gradient(135deg, #6c5ce7, #8e44ad); color:white; padding:10px; border-radius:14px; cursor:pointer;">
+     <div style="font-size:13px; font-weight:bold; color:white;">Comment vous sentez-vous ? ➕</div>
+          </div>
+          
+          <div style="display:flex; justify-content:space-between; align-items:center; margin:8px 0;">
+            <button type="button" class="btn" style="padding:4px 10px;" onclick="changeStatMonth(-1)">◀</button>
+            <b id="stat-cal-title" style="font-size:14px;">Novembre 2026</b>
+            <button type="button" class="btn" style="padding:4px 10px;" onclick="changeStatMonth(1)">▶</button>
+          </div>
+          <div class="cal-grid" id="stat-cal-grid"></div>
+        </div>
+
+     
+        <!-- 4. هدف الـ 15 ساعة + الرسم البياني بالأعمدة -->
+        <div style="background:linear-gradient(135deg, #6c5ce7, #8e44ad); color:white; padding:14px 16px; border-radius:16px; margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <b style="font-size:13px;">🏆 Objectif Semaine : 15h = +20 XP</b>
+            <span id="week-hours-badge" style="background:rgba(255,255,255,0.25); padding:3px 9px; border-radius:8px; font-size:12px; font-weight:bold;">0h 00 / 15h</span>
+          </div>
+          <div class="bar"><div class="fill" id="week-hours-bar" style="width:0%;"></div></div>
+        </div>
+
+        <div style="background:#f8f9fa; padding:14px; border-radius:16px; border:1px solid #eee;">
+          <div style="display:flex; gap:8px; margin-bottom:12px;">
+            <button type="button" class="chip active" style="flex:1;" onclick="setStatPeriod('semaine', this)">Semaine</button>
+            <button type="button" class="chip" style="flex:1;" onclick="setStatPeriod('mois', this)">Mois</button>
+            <button type="button" class="chip" style="flex:1;" onclick="setStatPeriod('annee', this)">Année</button>
+          </div>
+          <div id="stats-chart" style="display:flex; align-items:flex-end; justify-content:space-around; height:160px; background:white; padding:20px 10px 10px; border-radius:14px; border-bottom:2px solid #dfe6e9; margin-bottom:12px;"></div>
+          <div style="display:flex; justify-content:space-around; text-align:center; background:white; padding:10px; border-radius:12px; font-size:12px;">
+            <div><b id="sum-hours" style="color:#0984e3; font-size:15px;">0h 00</b><br><small style="color:#636e72;">Focus</small></div>
+            <div><b id="sum-tasks" style="color:#2ecc71; font-size:15px;">0</b><br><small style="color:#636e72;">Tâches</small></div>
+            <div><b id="sum-moods" style="color:#f39c12; font-size:15px;">0</b><br><small style="color:#636e72;">Jours 😊</small></div>
+          </div>
+        </div>
+      </div>
+</div>
+       <!-- الشريط السفلي العصري (أيقونات SVG + كبسولة عند الضغط) -->
+    <div class="bottom-nav-modern">
+      <!-- 1. Accueil -->
+      <div id="nav-accueil" class="nav-pill-btn active" onclick="switchPage('accueil')">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span class="nav-lbl">Accueil</span>
+      </div>
+
+      <!-- 2. Focus -->
+      <div id="nav-focus" class="nav-pill-btn" onclick="switchPage('focus')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3L2 6"/><path d="M22 6l-3-3"/><line x1="10" y1="2" x2="14" y2="2"/></svg>
+        <span class="nav-lbl">Focus</span>
+      </div>
+
+      <!-- 3. Bibliothèque -->
+      <div id="nav-biblio" class="nav-pill-btn" onclick="switchPage('biblio')">
+        <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span class="nav-lbl">Bibliothèque</span>
+      </div>
+
+      <!-- 4. Défis -->
+      <div id="nav-defis" class="nav-pill-btn" onclick="switchPage('defis')">
+        <svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        <span class="nav-lbl">Défis</span>
+      </div>
+
+      <!-- 5. Profil -->
+      <div id="nav-profil" class="nav-pill-btn" onclick="switchPage('profil')">
+        <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span class="nav-lbl">Profil</span>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- النوافذ المنبثقة -->
+  <div class="modal" id="modal-ev"><div class="box" id="box-ev"></div></div>
+  <div class="modal" id="modal-task"><div class="box" id="box-task"></div></div>
+<div class="sub-modal" id="modal-sub"><div class="box" id="box-sub"></div></div>
+<!-- صفحة الإعدادات الكاملة (تنزلق من اليمين لليسار) -->
+  <div id="settings-drawer">
+    <div style="display:flex; align-items:center; gap:14px; margin-bottom:24px; border-bottom:1px solid #eee; padding-bottom:14px;">
+      <button type="button" onclick="closeProfileSettings()" style="background:none; border:none; font-size:24px; cursor:pointer; color:inherit; padding:4px 8px;" title="Retour">←</button>
+      <h2 style="font-size:20px; margin:0;">⚙️ Paramètres</h2>
+    </div>
+    <div id="settings-drawer-body"></div>
+        <!-- قسم المفضلة داخل الإعدادات (Notes & Journal Favoris) -->
+    <div id="settings-fav-view" style="display:none; margin-top:10px;">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+        <button type="button" onclick="closeSettingsFavView()" style="background:none; border:none; font-size:22px; cursor:pointer; color:inherit;">←</button>
+        <h3 style="font-size:18px; margin:0;">❤️ Mes Favoris</h3>
+      </div>
+
+      <!-- أزرار التبديل بين Notes و Journal -->
+      <div style="display:flex; gap:8px; margin-bottom:14px;">
+        <button type="button" id="btn-fav-tab-notes" onclick="switchFavTab('notes')" style="flex:1; padding:9px; border-radius:12px; border:none; background:#6c5ce7; color:white; font-weight:bold; font-size:12.5px; cursor:pointer;">📝 Notes (0)</button>
+        <button type="button" id="btn-fav-tab-journal" onclick="switchFavTab('journal')" style="flex:1; padding:9px; border-radius:12px; border:none; background:#f1f2f6; color:#636e72; font-weight:bold; font-size:12.5px; cursor:pointer;">📔 Journal (0)</button>
+      </div>
+
+      <!-- قائمة المفضلة -->
+      <div id="settings-fav-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+
+    <!-- قسم المنحنى الإحصائي للماء داخل الإعدادات -->
+    <div id="settings-water-view" style="display:none; margin-top:10px;">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+        <button type="button" onclick="closeSettingsWaterView()" style="background:none; border:none; font-size:22px; cursor:pointer; color:inherit;">←</button>
+        <h3 style="font-size:18px; margin:0;">📊 Courbe Hydratation</h3>
+      </div>
+
+      <p style="font-size:12px; color:#636e72; margin-bottom:14px;">Suivez votre consommation d’eau cette semaine par rapport à l’objectif de <b>2.0L / jour</b>.</p>
+
+      <!-- بطاقة المنحنى البياني -->
+      <div id="water-chart-card" style="background:#f8f9fa; padding:16px 12px; border-radius:20px; border:1px solid #eee; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; padding:0 6px;">
+          <b style="font-size:13px; color:#0984e3;">💧 Cette semaine (L)</b>
+          <span style="font-size:11px; color:#00b894; font-weight:bold;">--- Objectif 2.0L</span>
+        </div>
+        <div id="water-curve-box" style="width:100%;"></div>
+      </div>
+
+      <!-- ملخص الأرقام -->
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+        <div id="water-stat-avg-box" style="background:#f8f9fa; padding:12px; border-radius:16px; border:1px solid #eee; text-align:center;">
+          <small style="font-size:11px; color:#636e72; display:block;">Moyenne / jour</small>
+          <b id="water-stat-avg" style="font-size:18px; color:#0984e3;">0.00 L</b>
+        </div>
+        <div id="water-stat-days-box" style="background:#f8f9fa; padding:12px; border-radius:16px; border:1px solid #eee; text-align:center;">
+          <small style="font-size:11px; color:#636e72; display:block;">Objectif 2L atteint</small>
+          <b id="water-stat-days" style="font-size:18px; color:#00b894;">0 / 7 j</b>
+        </div>
+      </div>
+    </div>
+
+  </div>
+     <!-- Éditeur de Note & Journal Pro (Stickers SVG, Listes 1.2.3 / Puces, Sous-titres illimités & Markeur) -->
+  <div id="note-editor-sheet" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:#ffffff; z-index:350; flex-direction:column; justify-content:space-between; transition:background 0.3s;">
+      
+    <!-- الشريط الفوقاني -->
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:14px 18px; border-bottom:1px solid rgba(0,0,0,0.08);">
+      <button type="button" onclick="closeNoteEditor()" style="background:none; border:none; font-size:24px; cursor:pointer; color:inherit;">←</button>
+      <b id="editor-mode-lbl" style="font-size:15px;">📝 Note</b>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <button type="button" id="btn-editor-fav" onclick="toggleEditorFav()" style="background:none; border:none; font-size:20px; cursor:pointer;">🤍</button>
+        <button type="button" onclick="saveBiblioEntry()" style="background:#6c5ce7; color:white; border:none; padding:7px 16px; border-radius:12px; font-weight:bold; cursor:pointer;">Enregistrer</button>
+      </div>
+    </div>
+
+    <!-- مساحة الكتابة -->
+    <div style="flex:1; padding:16px 20px; overflow-y:auto; display:flex; flex-direction:column;">
+      <!-- Visages Mood SVG pour le Journal -->
+      <div id="editor-mood-row" style="display:none; justify-content:space-around; align-items:center; margin-bottom:14px; padding-bottom:10px; border-bottom:1px dashed rgba(0,0,0,0.12);"></div>
+
+      <img id="editor-img-preview" style="display:none; width:100%; max-height:170px; object-fit:cover; border-radius:14px; margin-bottom:12px;">
+
+      <!-- Titre Principal -->
+      <input type="text" id="editor-title" placeholder="Titre principal..." style="width:100%; border:none; background:transparent; font-size:22px; font-weight:bold; margin-bottom:10px; outline:none;">
+
+      <!-- Checklist -->
+      <div id="editor-checklist-box" style="display:none; flex-direction:column; gap:6px; margin-bottom:10px;">
+        <div id="editor-checklist-items"></div>
+        <button type="button" onclick="addChecklistItem()" style="align-self:flex-start; background:rgba(108,92,231,0.12); color:#6c5ce7; border:none; padding:4px 10px; border-radius:8px; font-size:12px; font-weight:bold; cursor:pointer;">+ Ajouter une case</button>
+      </div>
+
+      <!-- Zone de Texte Riche (Sous-titres illimités + Listes 1.2.3 + Puces + Markeur + Stickers) -->
+      <div id="editor-rich-body" contenteditable="true" data-placeholder="Commencez à écrire ici..." style="flex:1; width:100%; outline:none; font-size:15px; line-height:1.65; min-height:180px; word-break:break-word;"></div>
+    </div>
+
+    <!-- Drawer الأدوات -->
+    <div id="editor-drawer-panel" style="display:none; background:rgba(255,255,255,0.97); backdrop-filter:blur(8px); border-top:1px solid #eee; padding:12px 16px; border-radius:20px 20px 0 0; box-shadow:0 -4px 16px rgba(0,0,0,0.08); max-height:42vh; overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <b id="editor-drawer-title" style="font-size:13px; color:#2d3436;">Outils</b>
+        <button type="button" onclick="closeEditorDrawer()" style="background:none; border:none; font-size:16px; cursor:pointer; color:#636e72;">✕</button>
+      </div>
+      <div id="editor-drawer-content"></div>
+    </div>
+
+       <!-- الشريط اللوطاني الكامل -->
+    <div style="display:flex; justify-content:space-around; align-items:center; padding:10px 4px; background:rgba(255,255,255,0.95); border-top:1px solid rgba(0,0,0,0.08);">
+      <button type="button" onclick="openEditorDrawer('fond')" style="background:none; border:none; font-size:19px; cursor:pointer;" title="Fond">🖼️</button>
+      <button type="button" onclick="openEditorDrawer('font')" style="background:none; border:none; font-size:17px; font-weight:bold; cursor:pointer; font-family:serif;" title="Polices">T</button>
+      <button type="button" onclick="openEditorDrawer('color')" style="background:none; border:none; font-size:19px; cursor:pointer;" title="Couleurs">🎨</button>
+      <button type="button" onclick="openEditorDrawer('marker')" style="background:none; border:none; font-size:19px; cursor:pointer;" title="Markeur">🖍️</button>
+      <button type="button" id="btn-ed-h2" onclick="insertSubHeading()" style="background:none; border:none; font-size:15px; font-weight:bold; cursor:pointer; color:#6c5ce7;" title="Ajouter un sous-titre">H2</button>
+      <button type="button" id="btn-ed-ol" onclick="insertBulletList('ol')" style="background:none; border:none; font-size:15px; font-weight:bold; cursor:pointer;" title="Liste 1. 2. 3.">1.</button>
+      <button type="button" id="btn-ed-ul" onclick="insertBulletList('ul')" style="background:none; border:none; font-size:18px; font-weight:bold; cursor:pointer;" title="Liste à puces">•</button>
+      <button type="button" onclick="pickEditorPhoto()" style="background:none; border:none; font-size:19px; cursor:pointer;" title="Photo">📷</button>
+      <button type="button" id="btn-ed-mic" onclick="toggleVoiceRecording()" style="display:none; background:none; border:none; font-size:20px; cursor:pointer;" title="Note vocale">🎙️</button>
+      <button type="button" id="btn-ed-chk" onclick="toggleEditorChecklist()" style="background:none; border:none; font-size:19px; cursor:pointer;" title="Checklist">☑️</button>
+      <button type="button" onclick="openEditorDrawer('sticker')" style="background:none; border:none; font-size:19px; cursor:pointer;" title="Stickers">🌟</button>
+  
+    </div>
+  </div>
+
+  
+   <!-- نافذة المزاج (5 وجوه مرسومة) -->
+  <div id="mood-full-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.65); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:white; padding:24px 20px; border-radius:24px; width:100%; max-width:380px; text-align:center; position:relative; color:#2d3436; box-shadow:0 10px 30px rgba(0,0,0,0.2);">
+      <button type="button" onclick="closeMoodModal()" style="position:absolute; top:14px; right:16px; background:#f1f2f6; border:none; width:32px; height:32px; border-radius:50%; font-size:16px; font-weight:bold; cursor:pointer; color:#2d3436;">✕</button>
+      <h3 style="margin-bottom:20px; font-size:18px;">Comment vous sentez-vous ?</h3>
+      
+      <div id="mood-faces-grid" style="display:flex; flex-wrap:wrap; justify-content:center; gap:14px; margin-bottom:22px;"></div>
+      
+      <button type="button" id="btn-confirm-mood" onclick="confirmTodayMood()" style="width:100%; padding:14px; border:none; border-radius:16px; font-weight:bold; font-size:15px; cursor:pointer; background:#cccccc; color:#222; transition:0.25s;">Je me sens...</button>
+    </div>
+  </div>
+   <!-- نافذة إضافة Flashcard جديدة -->
+  <div id="fc-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.65); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:white; padding:22px; border-radius:22px; width:100%; max-width:380px; position:relative; color:#2d3436; box-shadow:0 10px 30px rgba(0,0,0,0.25);">
+      <button type="button" onclick="closeFcModal()" style="position:absolute; top:12px; right:14px; background:#f1f2f6; border:none; width:30px; height:30px; border-radius:50%; font-size:16px; font-weight:bold; cursor:pointer; color:#2d3436;">✕</button>
+      <h3 style="margin-bottom:14px; font-size:18px;">🃏 Nouvelle Flashcard</h3>
+      <input type="text" id="fc-inp-mat" class="inp" placeholder="Matière (Ex: Éco, Gestion, Espagnol...)" style="margin-top:0;">
+      <textarea id="fc-inp-q" class="inp" rows="2" placeholder="Question / Définition (Recto)..."></textarea>
+      <textarea id="fc-inp-a" class="inp" rows="3" placeholder="Réponse (Verso)..."></textarea>
+      <button type="button" class="btn" style="width:100%; padding:12px; border-radius:14px;" onclick="saveFlashcard()">💾 Ajouter la carte</button>
+    </div>
+  </div>
+  <!-- نافذة قراءة الكبسولة المفتوحة -->
+  <div id="cap-read-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.65); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#fffdf0; padding:24px 20px; border-radius:24px; width:100%; max-width:380px; position:relative; color:#2d3436; border:2px solid #fd79a8; box-shadow:0 10px 30px rgba(0,0,0,0.25);">
+      <button type="button" onclick="document.getElementById('cap-read-modal').style.display='none'" style="position:absolute; top:12px; right:14px; background:#f1f2f6; border:none; width:30px; height:30px; border-radius:50%; font-size:16px; font-weight:bold; cursor:pointer; color:#2d3436;">✕</button>
+      <div style="font-size:28px; text-align:center; margin-bottom:6px;">💌✨</div>
+      <h3 id="cap-read-title" style="text-align:center; font-size:17px; margin-bottom:4px;"></h3>
+      <div id="cap-read-meta" style="text-align:center; font-size:11px; color:#e84393; font-weight:bold; margin-bottom:14px;"></div>
+      <div id="cap-read-body" style="white-space:pre-wrap; font-size:13.5px; line-height:1.6; max-height:55vh; overflow-y:auto; padding:10px; background:rgba(255,255,255,0.6); border-radius:12px;"></div>
+    </div>
+  </div>
+    <!-- نافذة Roulette Anti-Flemme (2 عجلات: قراية و تفرهيد) -->
+  <div id="roulette-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.65); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:white; padding:22px 18px; border-radius:24px; width:100%; max-width:390px; text-align:center; position:relative; color:#2d3436; box-shadow:0 10px 30px rgba(0,0,0,0.25);">
+      <button type="button" onclick="closeRouletteModal()" style="position:absolute; top:12px; right:14px; background:#f1f2f6; border:none; width:32px; height:32px; border-radius:50%; font-size:16px; font-weight:bold; cursor:pointer; color:#2d3436;">✕</button>
+      <h3 id="wheel-modal-title" style="margin-bottom:12px; font-size:18px;">🎡 Roulette Anti-Flemme</h3>
+
+      <!-- أزرار الاختيار بين عجلة القراية وعجلة التفرهيد -->
+      <div style="display:flex; gap:8px; margin-bottom:16px;">
+        <button type="button" id="btn-wheel-etudes" onclick="switchWheelMode('etudes')" style="flex:1; padding:9px; border:none; border-radius:12px; font-weight:bold; font-size:13px; cursor:pointer; background:#6c5ce7; color:white;">📚 Révision</button>
+        <button type="button" id="btn-wheel-detente" onclick="switchWheelMode('detente')" style="flex:1; padding:9px; border:none; border-radius:12px; font-weight:bold; font-size:13px; cursor:pointer; background:#f1f2f6; color:#636e72;">🎧 Détente</button>
+      </div>
+
+      <!-- السهم + العجلة -->
+      <div style="position:relative; width:235px; margin:0 auto 16px;">
+        <div style="width:0; height:0; border-left:11px solid transparent; border-right:11px solid transparent; border-top:20px solid #e74c3c; position:absolute; top:-8px; left:50%; transform:translateX(-50%); z-index:10; filter:drop-shadow(0 2px 3px rgba(0,0,0,0.3));"></div>
+        <div id="roulette-wheel"></div>
+        <div id="wheel-center-icon" style="width:38px; height:38px; background:white; border-radius:50%; position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); box-shadow:0 2px 8px rgba(0,0,0,0.2); display:flex; align-items:center; justify-content:center; font-size:18px; z-index:5;">📚</div>
+      </div>
+
+      <!-- النتيجة -->
+           <!-- النتيجة + خيارين (عملتها أو نزيدها للمهام) -->
+      <div id="roulette-result" style="display:none; background:linear-gradient(135deg, #00b894, #00cec9); color:white; padding:14px; border-radius:16px; margin-bottom:12px;">
+        <div id="wheel-res-lbl" style="font-size:11px; opacity:0.9;">Résultat :</div>
+        <b id="roulette-win-txt" style="font-size:17px; display:block; margin:4px 0 10px 0;">Mathématiques</b>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <button type="button" onclick="saveWheelToTasks(true)" style="background:white; color:#00b894; border:none; padding:9px 12px; border-radius:12px; font-weight:bold; font-size:12.5px; cursor:pointer;">✅ Déjà fait ! (+10 XP)</button>
+          <button type="button" onclick="saveWheelToTasks(false)" style="background:rgba(255,255,255,0.22); color:white; border:1px solid rgba(255,255,255,0.6); padding:9px 12px; border-radius:12px; font-weight:bold; font-size:12.5px; cursor:pointer;">📌 Ajouter aux tâches (À faire)</button>
+        </div>
+      </div>
+
+      <button type="button" id="btn-spin-wheel" onclick="spinRouletteWheel()" class="btn" style="width:100%; padding:13px; border-radius:16px; font-size:15px;">🎲 Tourner la roue (3/3)</button>
+    </div>
+  </div>
+
+  <!-- نافذة Mode Quiz Flashcards -->
+  <div id="fc-quiz-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.72); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:white; padding:22px 20px; border-radius:24px; width:100%; max-width:380px; text-align:center; position:relative; color:#2d3436; box-shadow:0 12px 32px rgba(0,0,0,0.25);">
+      <button type="button" onclick="closeFcQuiz()" style="position:absolute; top:14px; right:16px; background:#f1f2f6; border:none; width:32px; height:32px; border-radius:50%; font-size:16px; font-weight:bold; cursor:pointer; color:#2d3436;">✕</button>
+      
+      <!-- شاشة السؤال والجواب -->
+      <div id="fc-quiz-play-area">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-right:36px;">
+          <span id="fc-quiz-mat" style="background:#ffeaa7; color:#2d3436; font-size:11px; font-weight:bold; padding:3px 10px; border-radius:10px;">Matière</span>
+          <b id="fc-quiz-progress" style="font-size:12px; color:#6c5ce7;">1 / 5</b>
+        </div>
+
+        <!-- بطاقة السؤال -->
+        <div style="background:linear-gradient(135deg, #6c5ce7, #8e44ad); color:white; padding:24px 16px; border-radius:18px; min-height:130px; display:flex; align-items:center; justify-content:center; margin-bottom:14px; box-shadow:0 6px 16px rgba(108,92,231,0.3);">
+          <b id="fc-quiz-q" style="font-size:16px; line-height:1.45;">Question...</b>
+        </div>
+
+        <!-- زر إظهار الإجابة -->
+        <button type="button" id="btn-fc-reveal" onclick="revealFcQuizAnswer()" style="width:100%; padding:13px; border-radius:14px; border:none; background:#0984e3; color:white; font-weight:bold; font-size:14px; cursor:pointer;">👁️ Voir la réponse</button>
+
+        <!-- منطقة الإجابة والتقييم -->
+        <div id="fc-quiz-ans-box" style="display:none;">
+          <div style="background:#f8f9fa; border:2px solid #00b894; padding:16px; border-radius:16px; margin-bottom:14px;">
+            <small style="color:#00b894; font-weight:bold; font-size:11px; display:block; margin-bottom:4px;">✅ Réponse :</small>
+            <b id="fc-quiz-a" style="font-size:15px; line-height:1.4; color:#2d3436 !important;">Réponse...</b>
+
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+            <button type="button" onclick="answerFcQuiz(false)" style="padding:12px; border-radius:14px; border:none; background:#ff7675; color:white; font-weight:bold; font-size:13px; cursor:pointer;">❌ À revoir</button>
+            <button type="button" onclick="answerFcQuiz(true)" style="padding:12px; border-radius:14px; border:none; background:#00b894; color:white; font-weight:bold; font-size:13px; cursor:pointer;">✅ Je savais (+5 XP)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- شاشة النتيجة النهائية -->
+      <div id="fc-quiz-end-area" style="display:none;">
+        <div style="font-size:46px; margin-bottom:6px;">🏆</div>
+        <h3 style="margin-bottom:4px;">Quiz Terminé !</h3>
+        <div id="fc-quiz-score" style="font-size:32px; font-weight:bold; color:#6c5ce7; margin:8px 0;">4 / 5</div>
+        <p id="fc-quiz-xp-msg" style="font-size:13px; color:#00b894; font-weight:bold; margin-bottom:16px;">+20 XP gagnés !</p>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button type="button" id="btn-fc-retry-missed" onclick="retryMissedFcQuiz()" style="display:none; width:100%; padding:12px; border-radius:14px; border:none; background:#f39c12; color:white; font-weight:bold; font-size:13.5px; cursor:pointer;">🔄 Réviser les cartes ratées</button>
+          <button type="button" onclick="closeFcQuiz()" class="btn" style="width:100%; padding:12px; border-radius:14px;">Terminer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script src="app.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
+  }
+</script>
+
+</body>
+</html>
