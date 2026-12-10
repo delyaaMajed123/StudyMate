@@ -586,6 +586,8 @@ function switchPage(page) {
   document.getElementById('page-focus').style.display = (page === 'focus') ? 'block' : 'none';
   document.getElementById('page-biblio').style.display = (page === 'biblio') ? 'block' : 'none';
   document.getElementById('page-profil').style.display = (page === 'profil') ? 'block' : 'none';
+  var drw = document.getElementById('settings-drawer');
+  if (drw) drw.style.display = 'none';
 
     ['accueil', 'focus', 'biblio', 'defis', 'profil'].forEach(function(p) {
     var btn = document.getElementById('nav-' + p);
@@ -606,7 +608,6 @@ function switchPage(page) {
   if (pDefis) pDefis.style.display = (page === 'defis') ? 'block' : 'none';
   var nDefis = document.getElementById('nav-defis');
   if (nDefis) nDefis.style.color = (page === 'defis') ? '#6c5ce7' : '#636e72';
-translateAllDomTexts();
 
   setTimeout(function() {
     window.scrollTo(0, 0);
@@ -1303,8 +1304,9 @@ function applyLanguage() {
   if (typeof renderWeekDays === 'function') renderWeekDays();
   if (typeof renderUserProfilePage === 'function') renderUserProfilePage();
   if (typeof updateWheelLanguage === 'function') updateWheelLanguage();
-  if (typeof translateAllDomTexts === 'function') translateAllDomTexts();
-}
+ }
+  var drw = document.getElementById('settings-drawer');
+  if (drw) drw.style.display = 'none';
 
 function setAppLanguage(code) {
   currentLang = code;
@@ -1315,29 +1317,11 @@ function setAppLanguage(code) {
   location.reload();
 }
 
-function openProfileSettings() {
-  var L = LANGS[currentLang] || LANGS.fr;
-  var langBtns = Object.keys(LANGS).map(function(code) {
-    var active = (code === currentLang);
-    return '<button type="button" onclick="setAppLanguage(\'' + code + '\')" style="padding:7px 10px; border-radius:10px; border:1px solid ' + (active ? '#6c5ce7' : '#ddd') + '; background:' + (active ? '#6c5ce7' : 'transparent') + '; color:' + (active ? 'white' : 'inherit') + '; font-size:12px; font-weight:bold; cursor:pointer;">' + LANGS[code].name + '</button>';
-  }).join('');
-  document.getElementById('settings-drawer-body').innerHTML =
-    '<div class="opt" style="padding:14px; margin-bottom:12px;" onclick="editUserProfileForm()"><b>' + L.editProf + '</b></div>' +
-    '<div class="opt" style="padding:14px; margin-bottom:12px;" onclick="toggleAppDarkMode()"><b>' + (darkMode ? L.lightMode : L.darkMode) + '</b></div>' +
-    '<div class="opt" style="padding:14px; margin-bottom:12px; cursor:default;"><b style="display:block; margin-bottom:10px;">' + L.langTitle + '</b><div style="display:flex; flex-wrap:wrap; gap:6px;">' + langBtns + '</div></div>' +
-    '<div class="opt" style="padding:14px; border-color:#e74c3c; color:#e74c3c;" onclick="switchUserAccount()"><b>' + L.switchAcc + '</b></div>';
-    var drw = document.getElementById('settings-drawer');
-  if (drw) {
-    drw.style.display = 'block';
-    drw.style.right = '0';
-    drw.style.zIndex = '9999';
-    drw.classList.add('open');
-  }
-}
+
 function closeProfileSettings() {
   var drw = document.getElementById('settings-drawer');
   if (drw) {
-    drw.style.right = '-100%';
+    drw.style.display = 'none';
     drw.classList.remove('open');
   }
 }
@@ -1379,10 +1363,22 @@ function openProfileSettings() {
     '<div class="opt" style="padding:14px; margin-bottom:12px;" onclick="toggleAppDarkMode()"><b>' + (darkMode ? L.lightMode : L.darkMode) + '</b></div>' +
     '<div class="opt" style="padding:14px; margin-bottom:12px; cursor:default;"><b style="display:block; margin-bottom:10px;">' + L.langTitle + '</b><div style="display:flex; flex-wrap:wrap; gap:6px;">' + langBtns + '</div></div>' +
     '<div class="opt" style="padding:14px; border-color:#e74c3c; color:#e74c3c;" onclick="switchUserAccount()"><b>' + L.switchAcc + '</b></div>';
-  document.getElementById('settings-drawer').classList.add('open');
+    var drw = document.getElementById('settings-drawer');
+  if (drw) {
+    drw.style.position = 'fixed';
+    drw.style.top = '0';
+    drw.style.left = '0';
+    drw.style.right = '0';
+    drw.style.bottom = '0';
+    drw.style.width = '100%';
+    drw.style.height = '100vh';
+    drw.style.overflowY = 'auto';
+    drw.style.zIndex = '99999';
+    drw.style.background = darkMode ? '#1e272e' : '#ffffff';
+    drw.style.display = 'block';
+    drw.classList.add('open');
+  }
 }
-  var waterView = document.getElementById('settings-water-view');
-  if (waterView) waterView.style.display = 'none';
 
 function switchUserAccount() { if (confirm('⚠️ تحب تبدّل الحساب وتبدا بحساب جديد من الصفر؟')) { localStorage.clear(); location.reload(); } }
 function pickProfileAvatar() {
@@ -1559,9 +1555,8 @@ function renderBiblioCards() {
 
     return '<div onclick="openNoteEditor(' + item.id + ')" style="background:' + item.bg + '; color:' + txtCol + '; font-family:' + (item.font || 'sans-serif') + '; padding:10px 12px; border-radius:16px; border:1px solid rgba(0,0,0,0.08); box-shadow:0 3px 10px rgba(0,0,0,0.06); position:relative; ' + cardHeightStyle + ' display:flex; flex-direction:column; justify-content:space-between; cursor:pointer;">' +
       '<div style="flex:1; overflow:hidden;">' + headerHtml +
-        (item.title ? '<b style="font-size:13.5px; color:' + (item.titleCol || txtCol) + '; font-family:' + (item.titleFont || item.font || 'sans-serif') + '; display:block; margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + item.title + '</b>' : '') +
-        checksHtml +
-        '<div style="font-size:11.5px; line-height:1.35; overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; word-break:break-word;">' + (item.text || '') + '</div>' +
+(item.title ? '<b style="font-size:13.5px; color:' + (item.titleCol || txtCol) + ' !important; font-family:' + (item.titleFont || item.font || 'sans-serif') + '; display:block; margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + item.title + '</b>' : '') +
+      '<div style="font-size:11.5px; line-height:1.35; overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; word-break:break-word;">' + (item.text || '') + '</div>' +
       '</div>' +
       '<div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px; padding-top:2px;">' +
         '<span>' + (item.fav ? '❤️' : '') + '</span>' +
@@ -1702,6 +1697,22 @@ function openNoteEditor(editId) {
   }
 
   sheet.style.background = edBg;
+    var isDarkBg = (edBg === '#1e272e' || edBg === '#2d3436' || edBg.indexOf('#0f2027') !== -1);
+  var contrastCol = isDarkBg ? '#ffffff' : '#2d3436';
+
+  sheet.style.setProperty('color', contrastCol, 'important');
+  var modeLbl = document.getElementById('editor-mode-lbl');
+  if (modeLbl) modeLbl.style.setProperty('color', contrastCol, 'important');
+
+  sheet.querySelectorAll('button, span').forEach(function(el) {
+    if (!el.closest('#editor-drawer-panel') && el.id !== 'btn-save-biblio') {
+      el.style.setProperty('color', contrastCol, 'important');
+    }
+  });
+
+  titEl.style.setProperty('color', existing && existing.titleCol ? existing.titleCol : contrastCol, 'important');
+  bodyEl.style.setProperty('color', edTxtCol, 'important');
+
   bodyEl.style.color = edTxtCol;
   bodyEl.style.fontFamily = edFont;
   document.getElementById('btn-editor-fav').innerText = edIsFav ? '❤️' : '🤍';
@@ -1898,10 +1909,22 @@ function applyNoteFond(idx) {
   var f = NOTE_FONDS[idx];
   if (!f) return;
   edBg = f.bg;
-  document.getElementById('note-editor-sheet').style.background = f.bg;
+  var sheet = document.getElementById('note-editor-sheet');
+  sheet.style.background = f.bg;
   edTxtCol = f.dark ? '#ffffff' : '#2d3436';
-  document.getElementById('editor-title').style.color = edTxtCol;
-  document.getElementById('editor-rich-body').style.color = edTxtCol;
+
+  sheet.style.setProperty('color', edTxtCol, 'important');
+  var modeLbl = document.getElementById('editor-mode-lbl');
+  if (modeLbl) modeLbl.style.setProperty('color', edTxtCol, 'important');
+
+  sheet.querySelectorAll('button, span').forEach(function(el) {
+    if (!el.closest('#editor-drawer-panel') && el.id !== 'btn-save-biblio') {
+      el.style.setProperty('color', edTxtCol, 'important');
+    }
+  });
+
+  document.getElementById('editor-title').style.setProperty('color', edTxtCol, 'important');
+  document.getElementById('editor-rich-body').style.setProperty('color', edTxtCol, 'important');
 }
 
 function applyMarkerHighlight(color) {
@@ -3372,108 +3395,7 @@ function renderSettingsFavList() {
   }).join('');
 }
 /* ---------- COURBE STATISTIQUE HYDRATATION (OBJECTIF 2L) ---------- */
-function openSettingsWaterView() {
-  document.getElementById('settings-drawer-body').style.display = 'none';
-  document.getElementById('settings-fav-view').style.display = 'none';
-  document.getElementById('settings-water-view').style.display = 'block';
-  renderWaterCurveChart();
-}
 
-function closeSettingsWaterView() {
-  document.getElementById('settings-water-view').style.display = 'none';
-  document.getElementById('settings-drawer-body').style.display = 'block';
-  openProfileSettings();
-}
-
-function renderWaterCurveChart() {
-  var box = document.getElementById('water-curve-box');
-  if (!box) return;
-
-  var wHist = JSON.parse(localStorage.getItem('app_water_history')) || {};
-  var todayData = getWaterDataToday();
-  wHist[todayData.date] = todayData.ml;
-
-  var dNow = new Date();
-  var todayIdx = (dNow.getDay() + 6) % 7;
-  var startD = new Date(dNow);
-  startD.setDate(dNow.getDate() - todayIdx);
-
-  var labels = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
-  var litersArr = [];
-  var sumLiters = 0;
-  var daysReached = 0;
-
-  for (var i = 0; i < 7; i++) {
-    var d = new Date(startD);
-    d.setDate(startD.getDate() + i);
-    var ds = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-    var l = (wHist[ds] || 0) / 1000;
-    litersArr.push(l);
-    if (i <= todayIdx) sumLiters += l;
-    if (l >= 2.0) daysReached++;
-  }
-
-  var avgL = (sumLiters / (todayIdx + 1)).toFixed(2);
-  document.getElementById('water-stat-avg').innerText = avgL + ' L';
-  document.getElementById('water-stat-days').innerText = daysReached + ' / 7 j';
-
-  // الأبعاد متاع الرسم البياني (السقف 3.0L باش خط الـ 2.0L يجي في الوسط الفوقاني والمنحنى يطلع فوقو)
-  var W = 310, H = 175, padL = 28, padR = 14, padT = 20, padB = 28;
-  var maxL = Math.max(3.0, Math.max.apply(null, litersArr) + 0.3);
-  var chartW = W - padL - padR;
-  var chartH = H - padT - padB;
-
-  function getY(val) {
-    return padT + chartH - ((val / maxL) * chartH);
-  }
-
-  var y2L = getY(2.0);
-  var y1L = getY(1.0);
-  var y0L = getY(0);
-
-  var pts = litersArr.map(function(val, idx) {
-    var x = padL + (idx * (chartW / 6));
-    var y = getY(val);
-    return { x: x, y: y, val: val, lbl: labels[idx] };
-  });
-
-  var polylinePts = pts.map(function(p) { return p.x + ',' + p.y; }).join(' ');
-  var areaPts = padL + ',' + y0L + ' ' + polylinePts + ' ' + (padL + chartW) + ',' + y0L;
-
-  var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="overflow:visible; display:block;">' +
-    '<defs><linearGradient id="waterAreaGrad" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0%" stop-color="#0984e3" stop-opacity="0.35"/>' +
-      '<stop offset="100%" stop-color="#0984e3" stop-opacity="0.02"/>' +
-    '</linearGradient></defs>' +
-
-    // خطوط الشبكة الخفيفة (0L و 1L)
-    '<line x1="' + padL + '" y1="' + y0L + '" x2="' + (W - padR) + '" y2="' + y0L + '" stroke="#dfe6e9" stroke-width="1"/>' +
-    '<line x1="' + padL + '" y1="' + y1L + '" x2="' + (W - padR) + '" y2="' + y1L + '" stroke="#dfe6e9" stroke-width="1" stroke-dasharray="3,3"/>' +
-    '<text x="0" y="' + (y0L + 3) + '" font-size="9" fill="#636e72">0L</text>' +
-    '<text x="0" y="' + (y1L + 3) + '" font-size="9" fill="#636e72">1L</text>' +
-
-    // خط الهدف 2.0L الأخضر في الوسط
-    '<line x1="' + padL + '" y1="' + y2L + '" x2="' + (W - padR) + '" y2="' + y2L + '" stroke="#00b894" stroke-width="2" stroke-dasharray="5,4"/>' +
-    '<text x="0" y="' + (y2L + 3) + '" font-size="9.5" font-weight="bold" fill="#00b894">2L</text>' +
-
-    // المساحة المظللة تحت المنحنى + المنحنى نفسه
-    '<polygon points="' + areaPts + '" fill="url(#waterAreaGrad)"/>' +
-    '<polyline fill="none" stroke="#0984e3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="' + polylinePts + '"/>';
-
-  // النقاط والأرقام فوق كل يوم
-  pts.forEach(function(p) {
-    var aboveGoal = (p.val >= 2.0);
-    var dotCol = aboveGoal ? '#00b894' : '#0984e3';
-    svg += '<circle cx="' + p.x + '" cy="' + p.y + '" r="4.5" fill="' + dotCol + '" stroke="#ffffff" stroke-width="2"/>';
-    if (p.val > 0) {
-      svg += '<text x="' + p.x + '" y="' + (p.y - 8) + '" font-size="8.5" font-weight="bold" fill="' + dotCol + '" text-anchor="middle">' + p.val.toFixed(1) + 'L</text>';
-    }
-    svg += '<text x="' + p.x + '" y="' + (H - 6) + '" font-size="10" font-weight="bold" fill="#636e72" text-anchor="middle">' + p.lbl + '</text>';
-  });
-
-  svg += '</svg>';
-  box.innerHTML = svg;
-}
 function openSettingsWaterView() {
   var b = document.getElementById('settings-drawer-body');
   var f = document.getElementById('settings-fav-view');
@@ -3599,6 +3521,6 @@ function renderWaterCurveChart() {
   document.head.appendChild(st);
 
   var sc = document.createElement('script');
-  sc.src = 'https://google.com';
+    sc.src = 'https://google.com';
   document.body.appendChild(sc);
 })();
