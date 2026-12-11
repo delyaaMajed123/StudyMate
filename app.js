@@ -957,16 +957,41 @@ function startFocusSession() {
   startAmbientSound();
   scr.style.display = 'flex';
 }
+var isDevoirMode = false, devoirWarned15 = false;
+
+function formatClockTime(secs) {
+  var h = Math.floor(secs / 3600);
+  var m = Math.floor((secs % 3600) / 60);
+  var s = secs % 60;
+  return (h > 0 ? pad(h) + ':' : '') + pad(m) + ':' + pad(s);
+}
+
 function startPhase() {
   clockSecs = (isBreakPhase ? pauseMins : concMins) * 60;
-  document.getElementById('active-phase').innerText = (isBreakPhase ? '☕ Pause' : '🧠 Concentration') + ' • Cycle ' + currentCycle + '/' + repCount;
-  document.getElementById('clock-display').innerText = pad(Math.floor(clockSecs / 60)) + ':' + pad(clockSecs % 60);
+  document.getElementById('active-phase').innerText = isDevoirMode
+    ? '📝 EXAMEN BLANC EN COURS'
+    : ((isBreakPhase ? '☕ Pause' : '🧠 Concentration') + ' • Cycle ' + currentCycle + '/' + repCount);
+  document.getElementById('clock-display').innerText = formatClockTime(clockSecs);
   clearInterval(clockInterval);
   clockInterval = setInterval(function() {
     if (!isPaused) {
       clockSecs--;
-      document.getElementById('clock-display').innerText = pad(Math.floor(clockSecs / 60)) + ':' + pad(clockSecs % 60);
-      if (clockSecs <= 0) { clearInterval(clockInterval); nextPhase(); }
+      document.getElementById('clock-display').innerText = formatClockTime(clockSecs);
+      if (isDevoirMode && !devoirWarned15 && clockSecs === 900) {
+        devoirWarned15 = true;
+        alert('⏰ تنبيه : مازال 15 دقيقة على نهاية الامتحان ! راجع ورقتك.');
+      }
+      if (clockSecs <= 0) {
+        clearInterval(clockInterval);
+        if (isDevoirMode) {
+          xp += 30;
+          recordFocusMinutes(concMins);
+          alert('🎓 انتهى وقت الامتحان التجريبي! ربحت +30 XP 🎉');
+          stopFocusSession();
+        } else {
+          nextPhase();
+        }
+      }
     }
   }, 1000);
 }
@@ -998,6 +1023,10 @@ function stopFocusSession() {
   clearInterval(clockInterval);
   stopAmbientSound();
   document.getElementById('focus-active-screen').style.display = 'none';
+  isDevoirMode = false;
+  var pauseBtn = document.getElementById('btn-pause-clock');
+  if (pauseBtn) pauseBtn.style.display = 'inline-block';
+
 }
 renderFonds();
 renderSounds();
@@ -1343,6 +1372,8 @@ function openProfileSettings() {
   var favView = document.getElementById('settings-fav-view');
   if (bodyEl) bodyEl.style.display = 'block';
   if (favView) favView.style.display = 'none';
+  var gStatsView = document.getElementById('settings-global-stats-view');
+  if (gStatsView) gStatsView.style.display = 'none';
 
   var langBtns = Object.keys(LANGS).map(function(code) {
     var active = (code === currentLang);
@@ -1359,6 +1390,14 @@ function openProfileSettings() {
       '<b>📊 Courbe Hydratation (2L)</b>' +
       '<span style="color:#0984e3; font-size:13px; font-weight:bold;">💧 ➔</span>' +
     '</div>' +
+      '<div class="opt" style="padding:14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;" onclick="openSettingsGlobalStats()">' +
+        '<b>📊 Mes Statistiques Globales</b>' +
+        '<span style="color:#6c5ce7; font-size:13px; font-weight:bold;">🏆 ➔</span>' +
+      '</div>' +
+      '<div class="opt" style="padding:14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;" onclick="requestAppNotifications()">' +
+        '<b>🔔 Notifications Téléphone</b>' +
+        '<span id="notif-status-badge" style="color:#00b894; font-size:12px; font-weight:bold;">' + (('Notification' in window && Notification.permission === 'granted') ? 'Activé ✅' : 'Activer ➔') + '</span>' +
+      '</div>' +
 
     '<div class="opt" style="padding:14px; margin-bottom:12px;" onclick="toggleAppDarkMode()"><b>' + (darkMode ? L.lightMode : L.darkMode) + '</b></div>' +
     '<div class="opt" style="padding:14px; margin-bottom:12px; cursor:default;"><b style="display:block; margin-bottom:10px;">' + L.langTitle + '</b><div style="display:flex; flex-wrap:wrap; gap:6px;">' + langBtns + '</div></div>' +
@@ -1436,7 +1475,7 @@ function renderBiblioAll() {
 function backToBiblioHome() {
   document.getElementById('biblio-home').style.display = 'block';
   document.getElementById('biblio-creer-view').style.display = 'none';
-    ['biblio-cal-view', 'biblio-moy-view', 'biblio-astuces-view', 'biblio-cap-view', 'biblio-inspo-view', 'biblio-budget-view'].forEach(function(id) {
+  ['biblio-cal-view', 'biblio-moy-view', 'biblio-astuces-view', 'biblio-cap-view', 'biblio-inspo-view', 'biblio-budget-view', 'biblio-prog-view'].forEach(function(id) {
 
   var el = document.getElementById(id);
     if (el) el.style.display = 'none';
@@ -3524,3 +3563,469 @@ function renderWaterCurveChart() {
     sc.src = 'https://google.com';
   document.body.appendChild(sc);
 })();
+/* ---------- PROGRAMME & AVANCEMENT PAR SECTION ---------- */
+var progCustomLessons = JSON.parse(localStorage.getItem('app_prog_custom')) || [];
+var progProgressMap = JSON.parse(localStorage.getItem('app_prog_status')) || {};
+var activeProgMat = 'Tous';
+var PROG_OFFICIAL_ECO = [
+  /* --- GESTION (5 Chapitres) --- */
+  { cat: 'Gestion', title: 'Ch.1 : Gestion de l’approvisionnement' },
+  { cat: 'Gestion', title: 'Ch.2 : Gestion de la production' },
+  { cat: 'Gestion', title: 'Ch.3 : Gestion commerciale' },
+  { cat: 'Gestion', title: 'Ch.4 : Gestion de Ressources Humaines' },
+  { cat: 'Gestion', title: 'Ch.5 : Gestion financière' },
+
+  /* --- ÉCONOMIE (8 Chapitres & Sections) --- */
+  { cat: 'Économie', title: 'Ch.1 : Le comportement du consommateur (Préférences & Contrainte)' },
+  { cat: 'Économie', title: 'Ch.2 : Le choix du consommateur (Économique & Citoyen)' },
+  { cat: 'Économie', title: 'Ch.3 : Le comportement du producteur (Fonction & Contrainte)' },
+  { cat: 'Économie', title: 'Ch.4 : Le choix du producteur (Équilibre & Choix citoyen)' },
+  { cat: 'Économie', title: 'Ch.5 : La croissance économique (Définition & Sources)' },
+  { cat: 'Économie', title: 'Ch.6 : Le développement durable (Humain & Durable)' },
+  { cat: 'Économie', title: 'Ch.7 : L’inflation (Définition, Effets & Rôle de l’État)' },
+  { cat: 'Économie', title: 'Ch.8 : Le chômage (Définition, Conséquences & Rôle de l’État)' },
+
+  /* --- MATHÉMATIQUES (11 Chapitres) --- */
+  { cat: 'Math', title: 'Ch.1 : Matrices et systèmes' },
+  { cat: 'Math', title: 'Ch.2 : Limites et continuité' },
+  { cat: 'Math', title: 'Ch.3 : Dérivation - Primitives' },
+  { cat: 'Math', title: 'Ch.4 : Étude de fonction' },
+  { cat: 'Math', title: 'Ch.5 : Statistiques' },
+  { cat: 'Math', title: 'Ch.6 : Probabilités' },
+  { cat: 'Math', title: 'Ch.7 : Intégrale d’une fonction continue' },
+  { cat: 'Math', title: 'Ch.8 : Exponentielle' },
+  { cat: 'Math', title: 'Ch.9 : Fonction logarithme népérien' },
+  { cat: 'Math', title: 'Ch.10 : Graphe' },
+  { cat: 'Math', title: 'Ch.11 : Suites réelles' }
+];
+
+function openBiblioProg() {
+  backToBiblioHome();
+  document.getElementById('biblio-home').style.display = 'none';
+  document.getElementById('biblio-prog-view').style.display = 'block';
+  if (selectedBacSec && SECTION_FORMULES[selectedBacSec]) {
+    selectProgSection(selectedBacSec);
+  } else {
+    showProgSectionPicker();
+  }
+}
+
+function showProgSectionPicker() {
+  document.getElementById('prog-section-picker').style.display = 'block';
+  document.getElementById('prog-main-content').style.display = 'none';
+  var grid = document.getElementById('prog-sections-grid');
+  grid.innerHTML = Object.keys(window.BAC_SECTIONS).map(function(key) {
+    return '<div onclick="selectProgSection(\'' + key + '\')" style="background:linear-gradient(135deg, #00b894, #0984e3); color:white; padding:14px 8px; border-radius:14px; text-align:center; font-weight:bold; font-size:12.5px; cursor:pointer;">' +
+      window.BAC_SECTIONS[key].name +
+    '</div>';
+  }).join('');
+}
+
+function selectProgSection(secKey) {
+  selectedBacSec = secKey;
+  localStorage.setItem('app_bac_section', secKey);
+  activeProgMat = 'Tous';
+  document.getElementById('prog-section-picker').style.display = 'none';
+  document.getElementById('prog-main-content').style.display = 'block';
+  document.getElementById('prog-sec-title').innerText = 'Bac ' + window.BAC_SECTIONS[secKey].name;
+  renderProgLessons();
+}
+
+function toggleAddLessonForm() {
+  var b = document.getElementById('add-lesson-box');
+  b.style.display = (b.style.display === 'none') ? 'block' : 'none';
+}
+
+function saveNewProgLesson() {
+  var mat = document.getElementById('prog-inp-mat').value.trim() || 'Autre';
+  var title = document.getElementById('prog-inp-title').value.trim();
+  if (!title) return alert('اكتب عنوان الدرس!');
+  progCustomLessons.unshift({ id: 'cp_' + Date.now(), sec: selectedBacSec, cat: mat, title: title, custom: true });
+  localStorage.setItem('app_prog_custom', JSON.stringify(progCustomLessons));
+  document.getElementById('prog-inp-mat').value = '';
+  document.getElementById('prog-inp-title').value = '';
+  document.getElementById('add-lesson-box').style.display = 'none';
+  renderProgLessons();
+}
+
+function deleteCustomProgLesson(id) {
+  if (!confirm('تحب تفسخ الدرس هذا؟')) return;
+  progCustomLessons = progCustomLessons.filter(function(x) { return x.id !== id; });
+  localStorage.setItem('app_prog_custom', JSON.stringify(progCustomLessons));
+  renderProgLessons();
+}
+
+function toggleProgStep(lessonKey, step) {
+  if (!progProgressMap[lessonKey]) progProgressMap[lessonKey] = { c: false, r: false, e: false };
+  var wasDone = progProgressMap[lessonKey][step];
+  progProgressMap[lessonKey][step] = !wasDone;
+  localStorage.setItem('app_prog_status', JSON.stringify(progProgressMap));
+
+  xp += !wasDone ? 5 : -5;
+  if (xp < 0) xp = 0;
+  saveData();
+  renderProfile();
+  if (!wasDone) recordDailyActivityForStreak();
+  renderProgLessons();
+}
+
+function renderProgLessons() {
+   var rawSource = (selectedBacSec === 'eco') ? PROG_OFFICIAL_ECO : (SECTION_FORMULES[selectedBacSec] || []);
+  var baseList = rawSource.map(function(item, idx) {
+    return { id: selectedBacSec + '_' + idx, cat: item.cat, title: item.title, custom: false };
+  });
+  var customList = progCustomLessons.filter(function(x) { return x.sec === selectedBacSec; });
+  var allLessons = customList.concat(baseList);
+
+  var totalSteps = allLessons.length * 3;
+  var doneSteps = 0;
+  allLessons.forEach(function(l) {
+    var st = progProgressMap[l.id] || {};
+    if (st.c) doneSteps++;
+    if (st.r) doneSteps++;
+    if (st.e) doneSteps++;
+  });
+  var globalPct = totalSteps > 0 ? Math.round((doneSteps / totalSteps) * 100) : 0;
+  document.getElementById('prog-global-pct').innerText = globalPct + '%';
+  document.getElementById('prog-global-bar').style.width = globalPct + '%';
+
+  var cats = ['Tous'];
+  allLessons.forEach(function(l) { if (cats.indexOf(l.cat) === -1) cats.push(l.cat); });
+  document.getElementById('prog-filters').innerHTML = cats.map(function(c) {
+    return '<button type="button" class="chip ' + (c === activeProgMat ? 'active' : '') + '" style="white-space:nowrap;" onclick="activeProgMat=\'' + c.replace(/'/g, "\\'") + '\';renderProgLessons()">' + c + '</button>';
+  }).join('');
+
+  var filtered = (activeProgMat === 'Tous') ? allLessons : allLessons.filter(function(l) { return l.cat === activeProgMat; });
+  var cardBg = darkMode ? '#2d3436' : '#f8f9fa';
+  var cardBorder = darkMode ? '#3d4548' : '#eee';
+  var titleCol = darkMode ? '#ffffff' : '#2d3436';
+  var btnOffBg = darkMode ? '#1e272e' : '#ffffff';
+  var btnOffCol = darkMode ? '#dfe6e9' : '#636e72';
+
+  document.getElementById('prog-lessons-list').innerHTML = filtered.map(function(l) {
+    var st = progProgressMap[l.id] || { c: false, r: false, e: false };
+    var count = (st.c ? 1 : 0) + (st.r ? 1 : 0) + (st.e ? 1 : 0);
+    var borderCol = (count === 3) ? '#00b894' : (count > 0 ? '#0984e3' : '#636e72');
+
+    var btnStyle = function(active) {
+      return 'flex:1; padding:7px 4px; border-radius:10px; border:1px solid ' + (active ? '#00b894' : '#555') + '; background:' + (active ? '#00b894' : btnOffBg) + '; color:' + (active ? '#ffffff' : btnOffCol) + '; font-size:11px; font-weight:bold; cursor:pointer;';
+    };
+
+    return '<div style="background:' + cardBg + '; padding:13px 14px; border-radius:16px; border:1px solid ' + cardBorder + '; border-left:5px solid ' + borderCol + ';">' +
+      '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">' +
+        '<div><span style="background:#6c5ce7; color:#ffffff; font-size:10px; font-weight:bold; padding:2px 7px; border-radius:6px; margin-right:6px;">' + l.cat + '</span>' +
+        '<b style="font-size:13.5px; color:' + titleCol + ' !important;">' + l.title + '</b></div>' +
+        (l.custom ? '<button type="button" onclick="deleteCustomProgLesson(\'' + l.id + '\')" style="background:none; border:none; cursor:pointer;">🗑️</button>' : '<small style="font-weight:bold; color:' + borderCol + ';">' + count + '/3</small>') +
+      '</div>' +
+      '<div style="display:flex; gap:6px;">' +
+        '<button type="button" onclick="toggleProgStep(\'' + l.id + '\', \'c\')" style="' + btnStyle(st.c) + '">' + (st.c ? '📖 Compris ✓' : '📖 Compris') + '</button>' +
+        '<button type="button" onclick="toggleProgStep(\'' + l.id + '\', \'r\')" style="' + btnStyle(st.r) + '">' + (st.r ? '✍️ Résumé ✓' : '✍️ Résumé') + '</button>' +
+        '<button type="button" onclick="toggleProgStep(\'' + l.id + '\', \'e\')" style="' + btnStyle(st.e) + '">' + (st.e ? '✅ Exos ✓' : '✅ Exos') + '</button>' +
+      '</div></div>';
+  }).join('');
+}
+function startDevoirSimulation() {
+  var mat = document.getElementById('devoir-mat-inp').value.trim() || 'Examen Blanc';
+  var dur = parseInt(document.getElementById('devoir-dur-sel').value);
+  isDevoirMode = true;
+  devoirWarned15 = false;
+  concMins = dur;
+  pauseMins = 0;
+  repCount = 1;
+
+  document.getElementById('active-topic-title').innerText = '📝 ' + mat;
+  var pauseBtn = document.getElementById('btn-pause-clock');
+  if (pauseBtn) pauseBtn.style.display = 'none';
+
+  var scr = document.getElementById('focus-active-screen');
+  var oldSvg = scr.querySelector('svg');
+  if (oldSvg) oldSvg.remove();
+  scr.insertAdjacentHTML('afterbegin', FONDS[selectedFond].svg);
+
+  var oldDoua = document.getElementById('focus-doua-banner');
+  if (oldDoua) oldDoua.remove();
+
+  var douaDevoirHtml =
+    '<div id="focus-doua-banner" style="background:rgba(255,255,255,0.16); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,0.35); color:white; padding:12px 14px; border-radius:18px; margin:0 16px 14px 16px; text-align:right; direction:rtl; max-width:360px; box-shadow:0 6px 20px rgba(0,0,0,0.2);">' +
+      '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">' +
+        '<b style="font-size:12px; color:#ffeaa7;">🤲 دعاء دخول الامتحان</b>' +
+        '<button type="button" onclick="this.parentNode.parentNode.style.display=\'none\'" style="background:rgba(255,255,255,0.25); border:none; color:white; padding:2px 9px; border-radius:10px; font-size:11px; font-weight:bold; cursor:pointer;">آمين ✓</button>' +
+      '</div>' +
+      '<div style="font-size:12.5px; line-height:1.6;">ربّ أدخلني مدخل صدق وأخرجني مخرج صدق واجعل لي من لدنك سلطاناً نصيراً، ربّ اشرح لي صدري ويسّر لي أمري واحلل عقدة من لساني يفقهوا قولي.</div>' +
+    '</div>';
+
+  scr.insertAdjacentHTML('beforeend', douaDevoirHtml);
+
+  Array.from(scr.children).forEach(function(el) {
+    if (el.tagName !== 'svg') { el.style.position = 'relative'; el.style.zIndex = '2'; }
+  });
+
+  currentCycle = 1; isBreakPhase = false; isPaused = false;
+  startPhase();
+  scr.style.display = 'flex';
+}
+/* ---------- TABLEAU EMPLOI DU TEMPS HEURE PAR HEURE + FUSION ---------- */
+var DEFAULT_EMP_ROWS = [
+  '08h - 09h', '09h - 10h', '10h - 11h', '11h - 12h',
+  '12h - 13h', '13h - 14h', '14h - 15h', '15h - 16h',
+  '16h - 17h', '17h - 18h', '18h - 19h', '19h - 20h',
+  '20h - 21h', '21h - 22h'
+];
+
+var empTableData = JSON.parse(localStorage.getItem('app_emp_table_v3')) || {
+  rows: DEFAULT_EMP_ROWS.slice(),
+  cells: {}
+};
+var activeEmpR = 0, activeEmpD = 0, activeEmpCol = '#6c5ce7';
+
+function openEmploiModal() {
+  var mod = document.getElementById('emploi-modal');
+  var ed = document.getElementById('emp-cell-editor');
+  if (mod) {
+    mod.style.background = darkMode ? '#1e272e' : '#ffffff';
+    mod.style.color = darkMode ? '#ffffff' : '#2d3436';
+    mod.style.display = 'flex';
+  }
+  if (ed) {
+    ed.style.background = darkMode ? '#2d3436' : '#f8f9fa';
+    ed.style.display = 'none';
+  }
+  renderEmploiTable();
+}
+
+function closeEmploiModal() {
+  document.getElementById('emploi-modal').style.display = 'none';
+}
+
+function addEmploiRow() {
+  var h = prompt('اكتب التوقيت متاع الساعة الجديدة (مثلاً: 22h - 23h) :', '22h - 23h');
+  if (!h || !h.trim()) return;
+  empTableData.rows.push(h.trim());
+  localStorage.setItem('app_emp_table_v3', JSON.stringify(empTableData));
+  renderEmploiTable();
+}
+
+function editEmploiRowTime(rIdx) {
+  var cur = empTableData.rows[rIdx];
+  var n = prompt('بدّل التوقيت :', cur);
+  if (n && n.trim()) {
+    empTableData.rows[rIdx] = n.trim();
+    localStorage.setItem('app_emp_table_v3', JSON.stringify(empTableData));
+    renderEmploiTable();
+  }
+}
+
+function clearEmploiTable() {
+  if (!confirm('تحب تفرّغ الجدول الكل؟')) return;
+  empTableData.cells = {};
+  localStorage.setItem('app_emp_table_v3', JSON.stringify(empTableData));
+  renderEmploiTable();
+}
+
+function openEmpCellEditor(rIdx, dIdx) {
+  var daysFull = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+  activeEmpR = rIdx;
+  activeEmpD = dIdx;
+  var existing = empTableData.cells[rIdx + '_' + dIdx] || { txt: '', col: '#6c5ce7', span: 1 };
+  activeEmpCol = existing.col || '#6c5ce7';
+
+  document.getElementById('emp-cell-lbl').innerText = '📅 ' + daysFull[dIdx] + ' • Début : ' + empTableData.rows[rIdx];
+  document.getElementById('emp-cell-inp').value = existing.txt || '';
+  document.getElementById('emp-cell-span').value = existing.span || 1;
+  document.getElementById('emp-cell-editor').style.display = 'block';
+  document.getElementById('emp-cell-inp').focus();
+}
+
+function pickEmpCellCol(c) {
+  activeEmpCol = c;
+}
+
+function saveEmpCell() {
+  var txt = document.getElementById('emp-cell-inp').value.trim();
+  var maxSpan = empTableData.rows.length - activeEmpR;
+  var span = Math.min(parseInt(document.getElementById('emp-cell-span').value) || 1, maxSpan);
+
+  // تنظيف أي حصص متداخلة في الساعات المدمجة
+  for (var k = 0; k < span; k++) {
+    delete empTableData.cells[(activeEmpR + k) + '_' + activeEmpD];
+  }
+
+  if (txt) {
+    empTableData.cells[activeEmpR + '_' + activeEmpD] = { txt: txt, col: activeEmpCol, span: span };
+  }
+
+  localStorage.setItem('app_emp_table_v3', JSON.stringify(empTableData));
+  document.getElementById('emp-cell-editor').style.display = 'none';
+  renderEmploiTable();
+}
+
+function deleteEmpCell() {
+  delete empTableData.cells[activeEmpR + '_' + activeEmpD];
+  localStorage.setItem('app_emp_table_v3', JSON.stringify(empTableData));
+  document.getElementById('emp-cell-editor').style.display = 'none';
+  renderEmploiTable();
+}
+
+function renderEmploiTable() {
+  var tbl = document.getElementById('emploi-grid-table');
+  if (!tbl) return;
+
+  var days = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+  var borderCol = darkMode ? '#3d4548' : '#dfe6e9';
+  var headerBg = darkMode ? '#2d3436' : '#f1f2f6';
+  var cellBg = darkMode ? '#1e272e' : '#ffffff';
+
+  // تتبع الخانات المدمجة باش ما تتعاودش
+  var skipMap = {};
+
+  var html = '<thead><tr>' +
+    '<th style="padding:9px 5px; border:1px solid ' + borderCol + '; background:' + headerBg + '; position:sticky; left:0; z-index:2; min-width:74px;">⏰ Heure</th>';
+  days.forEach(function(d) {
+    html += '<th style="padding:9px 5px; border:1px solid ' + borderCol + '; background:' + headerBg + '; min-width:74px;">' + d + '</th>';
+  });
+  html += '</tr></thead><tbody>';
+
+  empTableData.rows.forEach(function(rowTime, rIdx) {
+    html += '<tr>' +
+      '<td onclick="editEmploiRowTime(' + rIdx + ')" style="padding:8px 4px; border:1px solid ' + borderCol + '; background:' + headerBg + '; font-weight:bold; font-size:10.5px; position:sticky; left:0; z-index:1; cursor:pointer;">' + rowTime + '</td>';
+
+    for (var dIdx = 0; dIdx < 7; dIdx++) {
+      if (skipMap[rIdx + '_' + dIdx]) continue;
+
+      var cell = empTableData.cells[rIdx + '_' + dIdx];
+      if (cell && cell.txt) {
+        var sp = cell.span || 1;
+        for (var s = 1; s < sp; s++) {
+          skipMap[(rIdx + s) + '_' + dIdx] = true;
+        }
+        var timeBadge = (sp > 1) ? '<br><small style="font-size:9px; opacity:0.9;">(' + sp + 'h)</small>' : '';
+        html += '<td rowspan="' + sp + '" onclick="openEmpCellEditor(' + rIdx + ',' + dIdx + ')" style="padding:6px 4px; border:1px solid ' + borderCol + '; background:' + cell.col + '; color:#ffffff; font-weight:bold; font-size:11px; cursor:pointer; vertical-align:middle;">' + cell.txt + timeBadge + '</td>';
+      } else {
+        html += '<td onclick="openEmpCellEditor(' + rIdx + ',' + dIdx + ')" style="padding:8px 4px; border:1px solid ' + borderCol + '; background:' + cellBg + '; color:#b2bec3; cursor:pointer;">+</td>';
+      }
+    }
+    html += '</tr>';
+  });
+
+  html += '</tbody>';
+  tbl.innerHTML = html;
+}
+/* ---------- STATISTIQUES GLOBALES DANS PARAMÈTRES ---------- */
+function openSettingsGlobalStats() {
+  var b = document.getElementById('settings-drawer-body');
+  var f = document.getElementById('settings-fav-view');
+  var w = document.getElementById('settings-water-view');
+  var g = document.getElementById('settings-global-stats-view');
+  if (b) b.style.display = 'none';
+  if (f) f.style.display = 'none';
+  if (w) w.style.display = 'none';
+  if (g) g.style.display = 'block';
+  renderGlobalStatsView();
+}
+
+function closeSettingsGlobalStats() {
+  var g = document.getElementById('settings-global-stats-view');
+  var b = document.getElementById('settings-drawer-body');
+  if (g) g.style.display = 'none';
+  if (b) b.style.display = 'block';
+  openProfileSettings();
+}
+
+function renderGlobalStatsView() {
+  var grid = document.getElementById('global-stats-grid');
+  if (!grid) return;
+
+  var totalHrs = Math.floor(totalFocusMins / 60);
+  var remMins = totalFocusMins % 60;
+  var doneTasksTotal = Object.keys(dailyTasksLog).reduce(function(sum, k) { return sum + (dailyTasksLog[k] || 0); }, 0);
+  var streakInfo = getStreakData();
+  var infoLvl = getLevelInfo();
+
+  var cardBg = darkMode ? '#2d3436' : '#f8f9fa';
+  var cardBorder = darkMode ? '#3d4548' : '#eee';
+  var txtCol = darkMode ? '#ffffff' : '#2d3436';
+
+  var items = [
+    { icon: '⏱️', label: 'Temps Focus Total', val: totalHrs + 'h ' + pad(remMins) + 'm', col: '#0984e3' },
+    { icon: '⭐', label: 'Niveau & XP', val: 'Niv ' + infoLvl.lvl + ' (' + xp + ' XP)', col: '#6c5ce7' },
+    { icon: '🔥', label: 'Record Streak', val: streakInfo.best + ' jours', col: '#e17055' },
+    { icon: '✅', label: 'Tâches Accomplies', val: doneTasksTotal, col: '#00b894' },
+    { icon: '📝', label: 'Notes Créées', val: biblioNotes.length, col: '#f39c12' },
+    { icon: '📔', label: 'Pages Journal', val: biblioJournals.length, col: '#e84393' },
+    { icon: '🃏', label: 'Flashcards', val: biblioFlashcards.length, col: '#00cec9' },
+    { icon: '😊', label: 'Jours Humeur Notée', val: Object.keys(moods).length, col: '#fdcb6e' }
+  ];
+
+  grid.innerHTML = items.map(function(it) {
+    return '<div style="background:' + cardBg + '; border:1px solid ' + cardBorder + '; border-top:4px solid ' + it.col + '; padding:14px 10px; border-radius:16px; text-align:center;">' +
+      '<div style="font-size:22px; margin-bottom:4px;">' + it.icon + '</div>' +
+      '<b style="font-size:16px; color:' + txtCol + '; display:block;">' + it.val + '</b>' +
+      '<small style="font-size:11px; color:#636e72;">' + it.label + '</small>' +
+    '</div>';
+  }).join('');
+}
+/* ---------- SYSTÈME DE NOTIFICATIONS TÉLÉPHONE (PWA) ---------- */
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(function() {});
+}
+
+function requestAppNotifications() {
+  if (!('Notification' in window)) {
+    return alert('⚠️ هذا المتصفح ما يدعمش الإشعارات، صبّ التطبيق على الشاشة الرئيسية (Ajouter à l’écran d’accueil) أولاً.');
+  }
+  Notification.requestPermission().then(function(perm) {
+    if (perm === 'granted') {
+      sendPhoneNotification('🎉 StudyMate', 'الإشعارات تفعّلت بنجاح! باش نذكّروك بمهامك ومراجعتك.');
+      openProfileSettings();
+    } else {
+      alert('🔒 رفضت الإشعارات! فعّلها من إعدادات المتصفح أو التليفون.');
+    }
+  });
+}
+
+function sendPhoneNotification(title, bodyText) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+    navigator.serviceWorker.ready.then(function(reg) {
+      reg.showNotification(title, {
+        body: bodyText,
+        icon: 'icon.svg',
+        vibrate: [200, 100, 200]
+      });
+    });
+  } else {
+    new Notification(title, { body: bodyText, icon: 'icon.svg' });
+  }
+}
+
+var notifiedTasksMap = {};
+setInterval(function() {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  var dNow = new Date();
+  var todayIdx = (dNow.getDay() + 6) % 7;
+  var todayKey = dNow.toDateString() + '_' + todayIdx;
+  var curMins = dNow.getHours() * 60 + dNow.getMinutes();
+
+  tasks.forEach(function(t) {
+    var isDone = (t.rep && t.rep !== 'Désactivé') ? (t.lastDoneDate === todayKey) : t.done;
+    if (isDone || !t.time || t.time === ANY) return;
+
+    var match = t.time.match(/(\d{2}):(\d{2})/);
+    if (!match) return;
+    var taskMins = parseInt(match[1]) * 60 + parseInt(match[2]);
+
+    var offset = 0;
+    if (t.rem === 'Rappel avant 10 min') offset = 10;
+    else if (t.rem === 'Rappel avant 15 min') offset = 15;
+    else if (t.rem === 'Rappel avant 30 min') offset = 30;
+
+    var triggerMins = taskMins - offset;
+    var notifKey = todayKey + '_' + t.id + '_' + triggerMins;
+
+    if (curMins === triggerMins && !notifiedTasksMap[notifKey]) {
+      notifiedTasksMap[notifKey] = true;
+      var msg = (offset > 0) ? ('تذكير : تبدأ بعد ' + offset + ' دقيقة (' + t.time + ')') : ('حان وقت المهمة الآن (' + t.time + ')');
+      sendPhoneNotification('⏰ ' + t.title, msg);
+    }
+  });
+}, 30000);
