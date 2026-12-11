@@ -304,13 +304,15 @@ body.dark-mode .nav-pill-btn.active {
      <button type="button" class="btn" id="btn-open-ev" onclick="openEvModal(null)">+</button>
           </div>
     <div id="ev-list"></div>
-
     <div class="head">
       <h3>Ma journée</h3>
-      
-<button type="button" class="btn" id="btn-open-task" onclick="openTaskModal()">+ Ajouter une tâche</button>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button type="button" onclick="openEmploiModal()" style="background:#f1f2f6; color:#6c5ce7; border:1px solid #dfe6e9; padding:7px 11px; border-radius:12px; font-weight:bold; font-size:12px; cursor:pointer;">🗓️ Emploi</button>
+        <button type="button" class="btn" id="btn-open-task" onclick="openTaskModal()">+ Ajouter une tâche</button>
+      </div>
     </div>
-   <div id="week-days" style="display:flex; justify-content:space-between; margin: 10px 0 15px;"></div>
+
+      <div id="week-days" style="display:flex; justify-content:space-between; margin: 10px 0 15px;"></div>
     <div class="filters">
       <button type="button" class="chip active" onclick="setFilter('Tous', this)">Tous</button>
       <button type="button" class="chip" onclick="setFilter('Études', this)">Études</button>
@@ -318,6 +320,60 @@ body.dark-mode .nav-pill-btn.active {
     </div>
     <div id="task-list"></div>
   </div>
+  <!-- نافذة جدول الأوقات الأسبوعي الثابت (Emploi du Temps) -->
+   <!-- نافذة جدول الأوقات في شكل Tableau حقيقي -->
+  <div id="emploi-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:#ffffff; color:#2d3436; z-index:9999; flex-direction:column; padding:14px; overflow-y:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <button type="button" onclick="closeEmploiModal()" style="background:none; border:none; font-size:22px; cursor:pointer; color:inherit;">←</button>
+        <h3 style="margin:0; font-size:18px;">🗓️ Emploi du Temps</h3>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button type="button" onclick="addEmploiRow()" style="background:#6c5ce7; color:white; border:none; padding:6px 10px; border-radius:10px; font-size:11.5px; font-weight:bold; cursor:pointer;">+ Ligne</button>
+        <button type="button" onclick="clearEmploiTable()" style="background:#ffeaa7; color:#2d3436; border:none; padding:6px 10px; border-radius:10px; font-size:11.5px; font-weight:bold; cursor:pointer;">🗑️ Vider</button>
+      </div>
+    </div>
+
+    <small style="color:#636e72; font-size:11px; display:block; margin-bottom:10px;">💡 Appuyez sur une case du tableau pour écrire ou modifier une séance.</small>
+
+    <!-- حاوية الجدول القابل للتمرير الأفقي -->
+    <div style="overflow-x:auto; border-radius:14px; border:1px solid #dfe6e9;">
+      <table id="emploi-grid-table" style="width:100%; min-width:580px; border-collapse:collapse; text-align:center; font-size:12px;"></table>
+    </div>
+
+    <!-- نافذة صغيرة لتعديل خانة في الجدول -->
+    <div id="emp-cell-editor" style="display:none; margin-top:14px; background:#f8f9fa; padding:14px; border-radius:16px; border:2px solid #6c5ce7;">
+      <b id="emp-cell-lbl" style="font-size:13px; display:block; margin-bottom:8px; color:#6c5ce7;">Modifier la séance</b>
+      <input type="text" id="emp-cell-inp" class="inp" placeholder="Ex: Économie / Révision Math / Lycée..." style="margin-top:0; margin-bottom:8px;">
+      
+      <!-- اختيار المدة (دمج الساعات) -->
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; gap:8px;">
+        <small style="font-weight:bold;">⏱️ Durée :</small>
+        <select id="emp-cell-span" style="flex:1; padding:7px 10px; border-radius:10px; border:1px solid #ddd; font-weight:bold; font-size:12.5px; background:white; color:#2d3436;">
+          <option value="1">1 heure (1 case)</option>
+          <option value="2">2 heures (fusionner 2 cases)</option>
+          <option value="3">3 heures (fusionner 3 cases)</option>
+          <option value="4">4 heures (fusionner 4 cases)</option>
+        </select>
+      </div>
+
+      <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px;">
+        <small style="font-weight:bold;">🎨 Couleur :</small>
+        <div onclick="pickEmpCellCol('#6c5ce7')" style="width:24px; height:24px; border-radius:50%; background:#6c5ce7; cursor:pointer;"></div>
+        <div onclick="pickEmpCellCol('#00b894')" style="width:24px; height:24px; border-radius:50%; background:#00b894; cursor:pointer;"></div>
+        <div onclick="pickEmpCellCol('#0984e3')" style="width:24px; height:24px; border-radius:50%; background:#0984e3; cursor:pointer;"></div>
+        <div onclick="pickEmpCellCol('#e17055')" style="width:24px; height:24px; border-radius:50%; background:#e17055; cursor:pointer;"></div>
+        <div onclick="pickEmpCellCol('#e84393')" style="width:24px; height:24px; border-radius:50%; background:#e84393; cursor:pointer;"></div>
+        <div onclick="pickEmpCellCol('#f39c12')" style="width:24px; height:24px; border-radius:50%; background:#f39c12; cursor:pointer;"></div>
+      </div>
+
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="btn" style="flex:1;" onclick="saveEmpCell()">💾 Enregistrer</button>
+        <button type="button" onclick="deleteEmpCell()" style="background:#e74c3c; color:white; border:none; padding:8px 12px; border-radius:10px; font-weight:bold; cursor:pointer;">Effacer</button>
+        <button type="button" onclick="document.getElementById('emp-cell-editor').style.display='none'" style="background:#dfe6e9; color:#2d3436; border:none; padding:8px 12px; border-radius:10px; font-weight:bold; cursor:pointer;">Annuler</button>
+      </div>
+    </div>
+</div>
 
  <div id="page-focus" style="display:none; text-align:left; padding: 10px 0;">
       <h2 style="font-size:24px; color:#2d3436; margin-bottom:4px;">Une nouvelle séance</h2>
@@ -369,6 +425,48 @@ body.dark-mode .nav-pill-btn.active {
             <input type="range" id="range-rep" min="1" max="4" step="1" value="2" style="width:100%;" oninput="updateRythme()">
           </div>
         </div>
+        </div>
+
+      <!-- بطاقة امتحان تجريبي (Mode Devoir) تحت Rythme مباشرة -->
+      <div style="margin: 15px 0; background:linear-gradient(135deg, #2d3436, #0984e3); color:white; padding:15px; border-radius:16px; box-shadow:0 6px 16px rgba(9,132,227,0.22);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <div>
+            <b style="font-size:14.5px; display:block;">📝 Mode Devoir / Examen</b>
+            <small style="opacity:0.85; font-size:11px;">Chrono réel sans pause + alerte 15 min avant la fin</small>
+          </div>
+          <span style="font-size:22px;">🎓</span>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-bottom:10px;">
+                   <input type="text" id="devoir-mat-inp" list="devoir-mat-list" placeholder="Matière (Ex: Physique, Éco...)" style="flex:1.4; padding:9px 11px; border-radius:12px; border:none; font-weight:bold; font-size:12.5px; color:#2d3436; background:white; outline:none;">
+          <datalist id="devoir-mat-list">
+            <option value="Mathématiques">
+            <option value="Physique-Chimie">
+            <option value="SVT (Sciences)">
+            <option value="Économie">
+            <option value="Gestion">
+            <option value="Informatique / Algo">
+            <option value="Technologie">
+            <option value="Philosophie">
+            <option value="Histoire-Géo">
+            <option value="Arabe">
+            <option value="Français">
+            <option value="Anglais">
+            <option value="Espagnol">
+          </datalist>
+
+                   <select id="devoir-dur-sel" style="flex:0.8; padding:9px; border-radius:12px; border:none; font-weight:bold; font-size:12px; color:#2d3436; background:white;">
+            <option value="60">1h 00</option>
+            <option value="90">1h 30</option>
+            <option value="120">2h 00</option>
+            <option value="150">2h 30</option>
+            <option value="180" selected>3h 00</option>
+            <option value="210">3h 30</option>
+            <option value="240">4h 00</option>
+          </select>
+        </div>
+
+        <button type="button" onclick="startDevoirSimulation()" style="width:100%; background:#ffeaa7; color:#2d3436; border:none; padding:10px; border-radius:12px; font-weight:bold; font-size:13px; cursor:pointer;">⏱️ Lancer l’examen blanc (+30 XP)</button>
       </div>
 
       <!-- اختيار الخلفية (Fond) -->
@@ -380,7 +478,6 @@ body.dark-mode .nav-pill-btn.active {
       <!-- زر البدء -->
       <button type="button" class="btn" style="width:100%; padding:14px; font-size:16px; border-radius:14px;" onclick="startFocusSession()">🚀 Commencer la séance</button>
     </div>
-
    <!-- شاشة المنقالة أثناء الجلسة (Full Screen Focus) -->
     <div id="focus-active-screen" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background-size:cover; background-position:center; z-index:300; flex-direction:column; justify-content:space-between; align-items:center; padding:40px 20px; color:white; text-align:center;">
       <div style="background:rgba(0,0,0,0.45); padding:10px 20px; border-radius:20px; backdrop-filter:blur(5px);">
@@ -492,6 +589,20 @@ body.dark-mode .nav-pill-btn.active {
               </svg>
             </div>
             <b style="font-size:13px; margin-top:8px; color:#2d3436;">Astuces</b>
+          </div>
+          <!-- الدائرة الجديدة: Programme & Avancement -->
+          <div onclick="openBiblioProg()" style="display:flex; flex-direction:column; align-items:center; cursor:pointer; width:80px; flex-shrink:0;">
+            <div style="width:74px; height:74px; border-radius:50%; overflow:hidden; box-shadow:0 6px 16px rgba(0,184,148,0.35); border:3px solid #fff; background:linear-gradient(135deg, #00b894, #00cec9); display:flex; align-items:center; justify-content:center;">
+              <svg viewBox="0 0 100 100" width="52" height="52">
+                <circle cx="50" cy="50" r="34" fill="#ffffff"/>
+                <circle cx="50" cy="50" r="22" fill="#ff7675"/>
+                <circle cx="50" cy="50" r="11" fill="#ffffff"/>
+                <circle cx="50" cy="50" r="5" fill="#d63031"/>
+                <line x1="72" y1="28" x2="52" y2="48" stroke="#2d3436" stroke-width="4" stroke-linecap="round"/>
+                <polygon points="72,28 82,26 74,18" fill="#fdcb6e"/>
+              </svg>
+            </div>
+            <b style="font-size:13px; margin-top:8px; color:inherit;">Programme</b>
           </div>
 
           <!-- الدائرة الخامسة: Capsule Temporelle -->
@@ -856,6 +967,53 @@ body.dark-mode .nav-pill-btn.active {
         </div>
         <div id="budget-expenses-list" style="display:flex; flex-direction:column; gap:8px;"></div>
       </div>
+      <!-- 9. شاشة متابعة البرنامج (Programme & Avancement) -->
+      <div id="biblio-prog-view" style="display:none; padding-bottom:75px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <button type="button" onclick="backToBiblioHome()" style="background:none; border:none; font-size:22px; cursor:pointer; color:inherit;">←</button>
+            <h2 style="font-size:20px; margin:0;">🎯 Mon Programme</h2>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" onclick="showProgSectionPicker()" style="background:#f1f2f6; border:none; padding:6px 10px; border-radius:10px; font-size:11px; font-weight:bold; cursor:pointer; color:#6c5ce7;">🔄 Section</button>
+            <button type="button" class="btn" style="padding:6px 10px; font-size:11px;" onclick="toggleAddLessonForm()">+ Cours</button>
+          </div>
+        </div>
+
+        <!-- اختيار الشعبة -->
+        <div id="prog-section-picker" style="display:none; background:#f8f9fa; padding:18px; border-radius:20px; border:1px solid #eee; margin-bottom:14px;">
+          <h3 style="font-size:16px; color:#2d3436; margin-bottom:6px; text-align:center;">Choisissez votre section 📚</h3>
+          <div id="prog-sections-grid" style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:12px;"></div>
+        </div>
+
+        <!-- المحتوى الرئيسي -->
+        <div id="prog-main-content">
+          <!-- بطاقة التقدم العام -->
+          <div style="background:linear-gradient(135deg, #00b894, #0984e3); color:white; padding:16px 18px; border-radius:20px; margin-bottom:14px; box-shadow:0 6px 16px rgba(0,184,148,0.25);">
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; opacity:0.95;">
+              <span id="prog-sec-title">Avancement Global</span>
+              <b id="prog-global-pct" style="font-size:16px;">0%</b>
+            </div>
+            <div style="width:100%; height:10px; background:rgba(255,255,255,0.25); border-radius:8px; overflow:hidden; margin:8px 0;">
+              <div id="prog-global-bar" style="width:0%; height:100%; background:#ffeaa7; transition:0.4s;"></div>
+            </div>
+            <small style="font-size:11px; opacity:0.9;">📖 Compris • ✍️ Résumé • ✅ Exercices (+5 XP par étape)</small>
+          </div>
+
+          <!-- فورم إضافة درس جديد -->
+          <div id="add-lesson-box" style="display:none; background:#f8f9fa; padding:14px; border-radius:16px; border:1px solid #eee; margin-bottom:14px;">
+            <input type="text" id="prog-inp-mat" class="inp" placeholder="Matière (Ex: Économie, Espagnol, Math...)" style="margin-top:0;">
+            <input type="text" id="prog-inp-title" class="inp" placeholder="Titre du chapitre (Ex: Chapitre 4 - Inflation)">
+            <button type="button" class="btn" style="width:100%;" onclick="saveNewProgLesson()">💾 Ajouter au programme</button>
+          </div>
+
+          <!-- فلاتر المواد -->
+          <div id="prog-filters" style="display:flex; gap:6px; overflow-x:auto; padding-bottom:8px; margin-bottom:12px;"></div>
+
+          <!-- قائمة الدروس -->
+          <div id="prog-lessons-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+      </div>
 
  </div>
              <!-- الصفحة الجديدة: Défis & Habitudes -->
@@ -1143,6 +1301,17 @@ body.dark-mode .nav-pill-btn.active {
           <b id="water-stat-days" style="font-size:18px; color:#00b894;">0 / 7 j</b>
         </div>
       </div>
+    </div>
+    <!-- قسم الإحصائيات الكاملة داخل الإعدادات -->
+    <div id="settings-global-stats-view" style="display:none; margin-top:10px;">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+        <button type="button" onclick="closeSettingsGlobalStats()" style="background:none; border:none; font-size:22px; cursor:pointer; color:inherit;">←</button>
+        <h3 style="font-size:18px; margin:0;">📊 Mes Statistiques Globales</h3>
+      </div>
+
+      <p style="font-size:12px; color:#636e72; margin-bottom:14px;">Votre bilan complet depuis votre premier jour sur StudyMate.</p>
+
+      <div id="global-stats-grid" style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;"></div>
     </div>
 
   </div>
