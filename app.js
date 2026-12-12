@@ -958,6 +958,43 @@ function startFocusSession() {
   scr.style.display = 'flex';
 }
 var isDevoirMode = false, devoirWarned15 = false;
+function startFocusSession() {
+  isDevoirMode = false;
+  concMins = parseInt(document.getElementById('range-conc').value) || 45;
+  pauseMins = parseInt(document.getElementById('range-pause').value) || 10;
+  repCount = parseInt(document.getElementById('range-rep').value) || 2;
+  var pauseBtn = document.getElementById('btn-pause-clock');
+  if (pauseBtn) pauseBtn.style.display = 'inline-block';
+
+  var topic = document.getElementById('focus-topic').value.trim() || 'Session de révision';
+  document.getElementById('active-topic-title').innerText = topic;
+  var scr = document.getElementById('focus-active-screen');
+  var oldSvg = scr.querySelector('svg');
+  if (oldSvg) oldSvg.remove();
+  scr.insertAdjacentHTML('afterbegin', FONDS[selectedFond].svg);
+
+  var oldDoua = document.getElementById('focus-doua-banner');
+  if (oldDoua) oldDoua.remove();
+
+  var douaHtml =
+    '<div id="focus-doua-banner" style="background:rgba(255,255,255,0.16); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,0.35); color:white; padding:12px 14px; border-radius:18px; margin:0 16px 14px 16px; text-align:right; direction:rtl; max-width:360px; box-shadow:0 6px 20px rgba(0,0,0,0.2);">' +
+      '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">' +
+        '<b style="font-size:12px; color:#ffeaa7;">🤲 دعاء قبل المذاكرة</b>' +
+        '<button type="button" onclick="this.parentNode.parentNode.style.display=\'none\'" style="background:rgba(255,255,255,0.25); border:none; color:white; padding:2px 9px; border-radius:10px; font-size:11px; font-weight:bold; cursor:pointer;">آمين ✓</button>' +
+      '</div>' +
+      '<div style="font-size:12.5px; line-height:1.6;">اللهم إني أسألك فهم النبيين وحفظ المرسلين والملائكة المقربين، اللهم اجعل ألسنتنا عامرة بذكرك، وقلوبنا بخشيتك، وأسرارنا بطاعتك.</div>' +
+    '</div>';
+
+  scr.insertAdjacentHTML('beforeend', douaHtml);
+
+  Array.from(scr.children).forEach(function(el) {
+    if (el.tagName !== 'svg') { el.style.position = 'relative'; el.style.zIndex = '2'; }
+  });
+  currentCycle = 1; isBreakPhase = false; isPaused = false;
+  startPhase();
+  startAmbientSound();
+  scr.style.display = 'flex';
+}
 
 function formatClockTime(secs) {
   var h = Math.floor(secs / 3600);
@@ -1019,19 +1056,18 @@ function savePartialFocusSession() {
   alert('✅ تسجّلت ' + doneMins + ' دقيقة!');
   stopFocusSession();
 }
-function startFocusSession() {
-  isDevoirMode = false;
-  concMins = parseInt(document.getElementById('range-conc').value) || 45;
-  pauseMins = parseInt(document.getElementById('range-pause').value) || 10;
-  repCount = parseInt(document.getElementById('range-rep').value) || 2;
+function stopFocusSession() {
   clearInterval(clockInterval);
   stopAmbientSound();
   document.getElementById('focus-active-screen').style.display = 'none';
   isDevoirMode = false;
+  concMins = parseInt(document.getElementById('range-conc').value) || 45;
+  pauseMins = parseInt(document.getElementById('range-pause').value) || 10;
+  repCount = parseInt(document.getElementById('range-rep').value) || 2;
   var pauseBtn = document.getElementById('btn-pause-clock');
   if (pauseBtn) pauseBtn.style.display = 'inline-block';
-
 }
+
 renderFonds();
 renderSounds();
 
