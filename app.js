@@ -1019,7 +1019,11 @@ function savePartialFocusSession() {
   alert('✅ تسجّلت ' + doneMins + ' دقيقة!');
   stopFocusSession();
 }
-function stopFocusSession() {
+function startFocusSession() {
+  isDevoirMode = false;
+  concMins = parseInt(document.getElementById('range-conc').value) || 45;
+  pauseMins = parseInt(document.getElementById('range-pause').value) || 10;
+  repCount = parseInt(document.getElementById('range-rep').value) || 2;
   clearInterval(clockInterval);
   stopAmbientSound();
   document.getElementById('focus-active-screen').style.display = 'none';
